@@ -4,6 +4,7 @@
 "%@ jóváhagyva. Az új eszközön add meg a jelszót." = "%@ approved. Enter the password on the new device.";
 "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított)." = "%lld files cannot be read (damaged or encrypted with another key).";
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld files restored. Enter the original password and client key.";
+"%lld jegyzet ebben a mappában és az almappáiban" = "%lld notes in this folder and its subfolders";
 "%lld jegyzet exportálva: %@" = "%lld notes exported: %@";
 "%lld perc inaktivitás után" = "After %lld minutes of inactivity";
 "%lld szó" = "%lld words";

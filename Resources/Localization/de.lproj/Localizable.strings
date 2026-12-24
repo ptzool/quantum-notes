@@ -4,6 +4,7 @@
 "%@ jóváhagyva. Az új eszközön add meg a jelszót." = "%@ genehmigt. Gib auf dem neuen Gerät das Passwort ein.";
 "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított)." = "%lld Dateien sind nicht lesbar (beschädigt oder mit einem anderen Schlüssel verschlüsselt).";
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld Dateien wiederhergestellt. Gib das ursprüngliche Passwort und den Client-Schlüssel ein.";
+"%lld jegyzet ebben a mappában és az almappáiban" = "%lld Notizen in diesem Ordner und seinen Unterordnern";
 "%lld jegyzet exportálva: %@" = "%lld Notizen exportiert: %@";
 "%lld perc inaktivitás után" = "Nach %lld Minuten Inaktivität";
 "%lld szó" = "%lld Wörter";

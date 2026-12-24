@@ -4,6 +4,7 @@
 "%@ jóváhagyva. Az új eszközön add meg a jelszót." = "%@ jóváhagyva. Az új eszközön add meg a jelszót.";
 "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított)." = "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított).";
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.";
+"%lld jegyzet ebben a mappában és az almappáiban" = "%lld jegyzet ebben a mappában és az almappáiban";
 "%lld jegyzet exportálva: %@" = "%lld jegyzet exportálva: %@";
 "%lld perc inaktivitás után" = "%lld perc inaktivitás után";
 "%lld szó" = "%lld szó";

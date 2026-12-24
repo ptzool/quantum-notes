@@ -134,12 +134,17 @@ private struct SidebarView: View {
     var body: some View {
         List(selection: $app.selection) {
             Section("Jegyzetek") {
-                Label("Összes", systemImage: "tray.full").tag(SidebarSelection.all)
-                Label("Mappa nélkül", systemImage: "tray").tag(SidebarSelection.unfiled)
+                Label("Összes", systemImage: "tray.full")
+                    .badge(app.notes.count)
+                    .tag(SidebarSelection.all)
+                Label("Mappa nélkül", systemImage: "tray")
+                    .badge(app.unfiledNoteCount)
+                    .tag(SidebarSelection.unfiled)
             }
             Section {
+                let counts = app.folderNoteCounts
                 ForEach(app.visibleFolderRows, id: \.folder.id) { row in
-                    FolderRow(row: row, prompt: $prompt)
+                    FolderRow(row: row, noteCount: counts[row.folder.id] ?? 0, prompt: $prompt)
                         .tag(SidebarSelection.folder(row.folder.id))
                 }
             } header: {
@@ -176,6 +181,8 @@ private struct SidebarView: View {
 private struct FolderRow: View {
     @EnvironmentObject private var app: AppState
     let row: (folder: Folder, depth: Int, hasChildren: Bool)
+    /// Notes in this folder and its subfolders.
+    let noteCount: Int
     @Binding var prompt: NamePrompt?
     @LocalState private var hovering = false
     @LocalState private var dropTargeted = false
@@ -198,6 +205,12 @@ private struct FolderRow: View {
             }
             Spacer()
             if row.folder.level > 0 { LevelBadge(level: row.folder.level) }
+            if noteCount > 0 {
+                Text(noteCount, format: .number)
+                    .font(.callout).monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .help(L10n.tr("%lld jegyzet ebben a mappában és az almappáiban", noteCount))
+            }
             if hovering {
                 Button { prompt = .newFolder(parent: row.folder.id) } label: { Image(systemName: "plus") }
                     .buttonStyle(.plain)

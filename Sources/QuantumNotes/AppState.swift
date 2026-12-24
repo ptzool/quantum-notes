@@ -813,6 +813,27 @@ final class AppState: ObservableObject {
     /// Folder ids that are `id` or lie below it.
     func folderSubtree(_ id: UUID) -> Set<UUID> { descendantIDs(of: id).union([id]) }
 
+    /// Number of notes per folder, including notes in its subfolders (the same set the list shows
+    /// when the folder is selected). Notes whose folder no longer exists are not counted.
+    var folderNoteCounts: [UUID: Int] {
+        var direct: [UUID: Int] = [:]
+        for note in notes.values {
+            if let folderID = note.folderID, folders[folderID] != nil { direct[folderID, default: 0] += 1 }
+        }
+        var totals: [UUID: Int] = [:]
+        for (folderID, count) in direct {
+            var current: UUID? = folderID
+            var visited: Set<UUID> = []
+            while let id = current, visited.insert(id).inserted {
+                totals[id, default: 0] += count
+                current = folders[id]?.parentID
+            }
+        }
+        return totals
+    }
+
+    var unfiledNoteCount: Int { notes.values.count { $0.folderID == nil } }
+
     /// Display rows without the contents of collapsed folders.
     var visibleFolderRows: [(folder: Folder, depth: Int, hasChildren: Bool)] {
         let parents = Set(folders.values.compactMap(\.parentID))

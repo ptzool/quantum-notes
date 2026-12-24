@@ -9,7 +9,7 @@ struct SettingsView: View {
         TabView {
             GeneralSettings().tabItem { Label("Általános", systemImage: "gearshape") }
             SecuritySettings().tabItem { Label("Biztonság", systemImage: "lock.shield") }
-            BackupSettings().tabItem { Label("Mentés", systemImage: "externaldrive") }
+            BackupSettings().tabItem { Label("Biztonsági mentés", systemImage: "externaldrive") }
         }
         .frame(width: 560, height: 420)
         .environmentObject(app)
@@ -28,8 +28,16 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Picker("Automatikus zárolás", selection: $app.autoLockMinutes) {
-                ForEach([1, 2, 5, 10, 30], id: \.self) { Text("\($0) perc inaktivitás után").tag($0) }
+                ForEach([1, 2, 5, 10, 30], id: \.self) { Text(L10n.tr("%lld perc inaktivitás után", $0)).tag($0) }
             }
+            Picker("Nyelv", selection: $app.language) {
+                Text("Rendszer").tag("system")
+                Text(verbatim: "Magyar").tag("hu")
+                Text(verbatim: "English").tag("en")
+                Text(verbatim: "Deutsch").tag("de")
+            }
+            Text("Az új nyelv az alkalmazás újraindítása után lép érvénybe.")
+                .font(.caption).foregroundStyle(.secondary)
             Toggle("Jegyzetek előzményeinek rögzítése", isOn: $app.recordHistory)
             Text("A módosítások verziói a jegyzettel együtt, titkosítva tárolódnak. Kikapcsolva a meglévő előzmények megmaradnak, újak nem keletkeznek. Az oldalsó panelt az eszköztár óra gombjával lehet megnyitni.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -68,7 +76,7 @@ private struct SecuritySettings: View {
                     SecureField("Új jelszó", text: $new)
                     SecureField("Új jelszó újra", text: $confirmation)
                     Button("Módosítás") {
-                        guard new == confirmation else { app.errorMessage = "A két új jelszó nem egyezik."; return }
+                        guard new == confirmation else { app.errorMessage = L10n.tr("A két új jelszó nem egyezik."); return }
                         let (old, next) = (current, new)
                         (current, new, confirmation) = ("", "", "")
                         Task { await app.changePassword(current: old, new: next) }
@@ -86,12 +94,12 @@ private struct SecuritySettings: View {
                 }
                 Section("Kulcsok forgatása") {
                     SecureField("Jelszó a művelethez", text: $rotationPassword)
-                    Stepper("Felosztás: \(shareThreshold) / \(shareCount) rész", onIncrement: {
+                    Stepper(L10n.tr("Felosztás: %lld / %lld rész", shareThreshold, shareCount), onIncrement: {
                         if shareCount < 10 { shareCount += 1 }
                     }, onDecrement: {
                         if shareCount > 2 { shareCount -= 1; shareThreshold = min(shareThreshold, shareCount) }
                     })
-                    Stepper("Küszöb: \(shareThreshold)", value: $shareThreshold, in: 2...max(2, shareCount))
+                    Stepper(L10n.tr("Küszöb: %lld", shareThreshold), value: $shareThreshold, in: 2...max(2, shareCount))
                     Button("Helyreállítási kulcs felosztása") {
                         let (value, k, n) = (rotationPassword, shareThreshold, shareCount)
                         rotationPassword = ""
@@ -144,11 +152,11 @@ private struct SecuritySettings: View {
 private enum RotationKind {
     case master, client
 
-    var title: String { self == .master ? "Fő kulcs cseréje" : "Kliens kulcs cseréje" }
+    var title: String { self == .master ? L10n.tr("Fő kulcs cseréje") : L10n.tr("Kliens kulcs cseréje") }
     var warning: String {
         self == .master
-            ? "Minden jegyzet és melléklet újra lesz titkosítva. A művelet megszakítás után is folytatható, de közben ne zárd be az alkalmazást."
-            : "A régi kliens kulcs és a hozzá tartozó helyreállítási kulcs érvénytelen lesz, a párosított eszközöket újra kell jóváhagyni."
+            ? L10n.tr("Minden jegyzet és melléklet újra lesz titkosítva. A művelet megszakítás után is folytatható, de közben ne zárd be az alkalmazást.")
+            : L10n.tr("A régi kliens kulcs és a hozzá tartozó helyreállítási kulcs érvénytelen lesz, a párosított eszközöket újra kell jóváhagyni.")
     }
 }
 
@@ -183,7 +191,7 @@ private struct BackupSettings: View {
             Toggle("Automatikus mentés", isOn: $app.autoBackupEnabled)
             LabeledContent("Mappa") {
                 HStack {
-                    Text(app.autoBackupPath ?? "nincs kiválasztva")
+                    Text(app.autoBackupPath ?? L10n.tr("nincs kiválasztva"))
                         .font(.callout.monospaced()).lineLimit(2).truncationMode(.middle)
                         .foregroundStyle(app.autoBackupPath == nil ? .secondary : .primary)
                     Button("Kiválasztás…") { chooseFolder() }
@@ -196,7 +204,7 @@ private struct BackupSettings: View {
                 Text("Naponta").tag(1440)
             }
             Picker("Megőrzött mentések", selection: $app.autoBackupKeep) {
-                ForEach([3, 5, 10, 30, 100], id: \.self) { Text("legutóbbi \($0)").tag($0) }
+                ForEach([3, 5, 10, 30, 100], id: \.self) { Text(L10n.tr("legutóbbi %lld", $0)).tag($0) }
             }
             HStack {
                 Button("Mentés most") { app.backupNow() }
@@ -206,7 +214,7 @@ private struct BackupSettings: View {
             if let error = app.lastBackupError {
                 Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
             } else if let date = app.lastBackupDate {
-                Label("Utolsó mentés: \(date.formatted(.dateTime.year().month().day().hour().minute()))", systemImage: "checkmark.circle")
+                Label(L10n.tr("Utolsó mentés: %@", date.formatted(.dateTime.year().month().day().hour().minute())), systemImage: "checkmark.circle")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Text("Csak feloldott széfnél fut, és csak ha volt változás az utolsó mentés óta. Zároláskor is készül egy mentés, ha maradt mentetlen változás. A régi automatikus mentések törlődnek a megadott darabszám fölött, a mappa más fájljaihoz nem nyúl. A mentések titkosítottak, külső meghajtón vagy szinkronmappában is tárolhatók.")
@@ -219,7 +227,7 @@ private struct BackupSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Kiválasztás"
+        panel.prompt = L10n.tr("Kiválasztás")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         app.chooseAutoBackupFolder(url)
     }

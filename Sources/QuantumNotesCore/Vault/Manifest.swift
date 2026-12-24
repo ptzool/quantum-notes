@@ -15,15 +15,15 @@ public enum IntegrityIssue: Hashable, Sendable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .manifestMissing: "A manifest hiányzik, pedig ez az eszköz már látott egyet."
-        case .manifestInvalid: "A manifest sérült, hamisított vagy nem ehhez a széfhez tartozik."
+        case .manifestMissing: L10n.tr("A manifest hiányzik, pedig ez az eszköz már látott egyet.")
+        case .manifestInvalid: L10n.tr("A manifest sérült, hamisított vagy nem ehhez a széfhez tartozik.")
         case .manifestRolledBack(let seen, let found):
-            "A manifest régebbi állapotra lépett vissza (látott: \(seen), most: \(found))."
-        case .headerChanged: "A vault.json eltér a manifestben rögzítettől."
-        case .fileMissing(let path): "Hiányzó fájl: \(path)"
-        case .fileModified(let path): "Megváltozott vagy visszacserélt fájl: \(path)"
-        case .fileUnlisted(let path): "Ismeretlen fájl a manifestben nem szereplő helyen: \(path)"
-        case .fileRolledBack(let path): "Régebbi verzióra visszaállított fájl: \(path)"
+            L10n.tr("A manifest régebbi állapotra lépett vissza (látott: %lld, most: %lld).", Int(seen), Int(found))
+        case .headerChanged: L10n.tr("A vault.json eltér a manifestben rögzítettől.")
+        case .fileMissing(let path): L10n.tr("Hiányzó fájl: %@", path)
+        case .fileModified(let path): L10n.tr("Megváltozott vagy visszacserélt fájl: %@", path)
+        case .fileUnlisted(let path): L10n.tr("Ismeretlen fájl a manifestben nem szereplő helyen: %@", path)
+        case .fileRolledBack(let path): L10n.tr("Régebbi verzióra visszaállított fájl: %@", path)
         }
     }
 }

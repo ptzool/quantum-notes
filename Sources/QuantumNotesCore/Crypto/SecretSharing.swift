@@ -36,7 +36,7 @@ public enum SecretSharing {
         }
         let unique = Dictionary(shares.map { ($0.x, $0) }, uniquingKeysWith: { first, _ in first }).values.sorted { $0.x < $1.x }
         guard unique.count >= Int(first.threshold) else {
-            throw VaultError.invalidShares("kevés rész: \(unique.count) van, \(first.threshold) kell")
+            throw VaultError.invalidShares(L10n.tr("kevés rész: %lld van, %lld kell", unique.count, Int(first.threshold)))
         }
         let used = Array(unique.prefix(Int(first.threshold)))
         let secret = Data((0..<first.y.count).map { position in interpolateAtZero(used.map { ($0.x, $0.y[position]) }) })

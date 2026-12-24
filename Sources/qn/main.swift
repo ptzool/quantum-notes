@@ -5,7 +5,7 @@ import QuantumNotesCore
 // qn: command line access to a Quantum Notes vault.
 // Secrets are read from the terminal without echo, never from arguments or the environment.
 
-let usage = """
+let usage = L10n.tr("""
 Használat: qn [--vault <mappa>] <parancs> [argumentumok]
 
 Parancsok:
@@ -21,7 +21,7 @@ A széf helye: --vault, a QN_VAULT környezeti változó, vagy
 ~/Library/Application Support/QuantumNotes/Vault.
 A jelszót a terminálon kéri. A kliens kulcsot a Kulcstárból olvassa, ennek hiányában
 a helyreállítási kulcsot kéri (--recovery-key kapcsoló kikényszeríti).
-"""
+""")
 
 struct CLIError: Error, CustomStringConvertible {
     let description: String
@@ -38,7 +38,7 @@ func prompt(_ label: String) throws -> String {
     var buffer = [CChar](repeating: 0, count: 1024)
     defer { buffer.withUnsafeMutableBytes { _ = memset_s($0.baseAddress, $0.count, 0, $0.count) } }
     guard readpassphrase(label, &buffer, buffer.count, RPP_ECHO_OFF) != nil else {
-        throw CLIError("Nem sikerült beolvasni a terminálról.")
+        throw CLIError(L10n.tr("Nem sikerült beolvasni a terminálról."))
     }
     return String(cString: buffer)
 }
@@ -48,9 +48,9 @@ func loadClientKey(header: VaultHeader, forceRecoveryKey: Bool) async throws -> 
        let data = try? await KeychainSecretStore().load(account: SecretAccount.clientKey(header.vaultID), biometric: false, prompt: "") {
         return SymmetricKey(data: data)
     }
-    var lines = [try prompt("Helyreállítási kulcs (vagy az első rész): ")]
+    var lines = [try prompt(L10n.tr("Helyreállítási kulcs (vagy az első rész): "))]
     while (try? RecoveryKey.decodeAny(lines.joined(separator: "\n"))) == nil {
-        let next = try prompt("Következő rész (üres sor: vége): ")
+        let next = try prompt(L10n.tr("Következő rész (üres sor: vége): "))
         if next.isEmpty { break }
         lines.append(next)
     }
@@ -58,17 +58,17 @@ func loadClientKey(header: VaultHeader, forceRecoveryKey: Bool) async throws -> 
 }
 
 func openVault(path: URL, forceRecoveryKey: Bool) async throws -> Vault {
-    guard Vault.exists(at: path) else { throw CLIError("Nincs széf itt: \(path.path)") }
+    guard Vault.exists(at: path) else { throw CLIError(L10n.tr("Nincs széf itt: %@", path.path)) }
     let header = try Vault.readHeader(at: path)
     let clientKey = try await loadClientKey(header: header, forceRecoveryKey: forceRecoveryKey)
-    let password = try prompt("Jelszó: ")
+    let password = try prompt(L10n.tr("Jelszó: "))
     return try Vault.unlock(at: path, password: password, clientKey: clientKey, stateDirectory: Vault.defaultStateDirectory)
 }
 
 func resolveNote(_ prefix: String, in vault: Vault) throws -> Note {
     let matches = vault.notes.values.filter { $0.id.uuidString.lowercased().hasPrefix(prefix.lowercased()) }
-    guard let first = matches.first else { throw CLIError("Nincs ilyen jegyzet: \(prefix)") }
-    guard matches.count == 1 else { throw CLIError("Az azonosító nem egyértelmű (\(matches.count) találat).") }
+    guard let first = matches.first else { throw CLIError(L10n.tr("Nincs ilyen jegyzet: %@", prefix)) }
+    guard matches.count == 1 else { throw CLIError(L10n.tr("Az azonosító nem egyértelmű (%lld találat).", matches.count)) }
     return first
 }
 
@@ -100,11 +100,11 @@ func commandShow(_ vault: Vault, _ prefix: String) throws {
     let note = try resolveNote(prefix, in: vault)
     print("# \(note.displayTitle)")
     print("id: \(note.id.uuidString)")
-    print("mappa: \(folderPath(note.folderID, in: vault))")
-    print("címkék: \(note.tags.joined(separator: ", "))")
-    print("módosítva: \(note.modifiedAt.formatted(dateFormat))")
+    print(L10n.tr("mappa: %@", folderPath(note.folderID, in: vault)))
+    print(L10n.tr("címkék: %@", note.tags.joined(separator: ", ")))
+    print(L10n.tr("módosítva: %@", note.modifiedAt.formatted(dateFormat)))
     for (index, attachment) in note.attachments.enumerated() {
-        print("melléklet \(index + 1): \(attachment.fileName) (\(attachment.size) bájt)")
+        print(L10n.tr("melléklet %lld: %@ (%lld bájt)", index + 1, attachment.fileName, attachment.size))
     }
     print("\n\(note.body)")
 }
@@ -132,12 +132,12 @@ func commandFolders(_ vault: Vault) {
 }
 
 func commandAttachment(_ vault: Vault, _ args: [String]) throws {
-    guard args.count == 3, let number = Int(args[1]) else { throw CLIError("Használat: qn attachment <id> <sorszám> <kimeneti-fájl>") }
+    guard args.count == 3, let number = Int(args[1]) else { throw CLIError(L10n.tr("Használat: qn attachment <id> <sorszám> <kimeneti-fájl>")) }
     let note = try resolveNote(args[0], in: vault)
-    guard note.attachments.indices.contains(number - 1) else { throw CLIError("Nincs ilyen sorszámú melléklet.") }
+    guard note.attachments.indices.contains(number - 1) else { throw CLIError(L10n.tr("Nincs ilyen sorszámú melléklet.")) }
     let data = try vault.attachmentData(note.attachments[number - 1])
     try write(data, to: URL(fileURLWithPath: args[2]))
-    printError("Kiírva: \(args[2]) (titkosítatlan)")
+    printError(L10n.tr("Kiírva: %@ (titkosítatlan)", args[2]))
 }
 
 func safeName(_ text: String) -> String {
@@ -151,9 +151,9 @@ func write(_ data: Data, to url: URL) throws {
         at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
         attributes: [.posixPermissions: 0o700]
     )
-    guard !FileManager.default.fileExists(atPath: url.path) else { throw CLIError("A fájl már létezik: \(url.path)") }
+    guard !FileManager.default.fileExists(atPath: url.path) else { throw CLIError(L10n.tr("A fájl már létezik: %@", url.path)) }
     guard FileManager.default.createFile(atPath: url.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
-        throw CLIError("Nem írható: \(url.path)")
+        throw CLIError(L10n.tr("Nem írható: %@", url.path))
     }
 }
 
@@ -172,17 +172,17 @@ func exportNote(_ note: Note, vault: Vault, to root: URL) throws {
 }
 
 func commandExport(_ vault: Vault, _ args: [String]) throws {
-    guard let path = args.first(where: { !$0.hasPrefix("--") }) else { throw CLIError("Használat: qn export <mappa> [--yes]") }
+    guard let path = args.first(where: { !$0.hasPrefix("--") }) else { throw CLIError(L10n.tr("Használat: qn export <mappa> [--yes]")) }
     let root = URL(fileURLWithPath: path)
     if let existing = try? FileManager.default.contentsOfDirectory(atPath: root.path), !existing.isEmpty {
-        throw CLIError("A célmappa nem üres: \(root.path)")
+        throw CLIError(L10n.tr("A célmappa nem üres: %@", root.path))
     }
     if !args.contains("--yes") {
-        printError("FIGYELEM: \(vault.notes.count) jegyzet kerül titkosítatlanul a lemezre: \(root.path)")
-        guard (try prompt("Folytatáshoz írd be: igen ")) == "igen" else { throw CLIError("Megszakítva.") }
+        printError(L10n.tr("FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@", vault.notes.count, root.path))
+        guard (try prompt(L10n.tr("Folytatáshoz írd be: igen "))) == L10n.tr("igen") else { throw CLIError(L10n.tr("Megszakítva.")) }
     }
     for note in vault.notes.values { try exportNote(note, vault: vault, to: root) }
-    printError("\(vault.notes.count) jegyzet exportálva: \(root.path)")
+    printError(L10n.tr("%lld jegyzet exportálva: %@", vault.notes.count, root.path))
 }
 
 func parseVaultPath(_ args: inout [String]) -> URL {
@@ -209,15 +209,15 @@ func run() async throws {
     }
     let rest = Array(args.dropFirst())
     let known: Set = ["list", "show", "search", "tags", "folders", "attachment", "export"]
-    guard known.contains(command) else { throw CLIError("Ismeretlen parancs: \(command)\n\n\(usage)") }
+    guard known.contains(command) else { throw CLIError(L10n.tr("Ismeretlen parancs: %@", command) + "\n\n" + usage) }
 
     let vault = try await openVault(path: vaultPath, forceRecoveryKey: forceRecovery)
-    for issue in vault.integrityIssues { printError("Integritás: \(issue)") }
-    if !vault.unreadableFiles.isEmpty { printError("Figyelem: \(vault.unreadableFiles.count) fájl nem olvasható.") }
+    for issue in vault.integrityIssues { printError(L10n.tr("Integritás: %@", "\(issue)")) }
+    if !vault.unreadableFiles.isEmpty { printError(L10n.tr("Figyelem: %lld fájl nem olvasható.", vault.unreadableFiles.count)) }
     switch command {
     case "list": commandList(vault)
     case "show":
-        guard let id = rest.first else { throw CLIError("Használat: qn show <id>") }
+        guard let id = rest.first else { throw CLIError(L10n.tr("Használat: qn show <id>")) }
         try commandShow(vault, id)
     case "search": try commandSearch(vault, rest)
     case "tags": commandTags(vault)
@@ -230,9 +230,9 @@ func run() async throws {
 do {
     try await run()
 } catch let error as VaultError {
-    printError("Hiba: \(error.localizedDescription)")
+    printError(L10n.tr("Hiba: %@", error.localizedDescription))
     exit(1)
 } catch {
-    printError("Hiba: \(error)")
+    printError(L10n.tr("Hiba: %@", "\(error)"))
     exit(1)
 }

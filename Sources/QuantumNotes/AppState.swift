@@ -66,6 +66,18 @@ final class AppState: ObservableObject {
     @Published private(set) var lastBackupError: String?
     @Published private(set) var isBackingUp = false
 
+    /// "system" or one of `L10n.supportedLanguages`. Takes effect after the next launch.
+    @Published var language: String {
+        didSet {
+            UserDefaults.standard.set(language, forKey: Keys.language)
+            if language == "system" {
+                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+            } else {
+                UserDefaults.standard.set([language], forKey: "AppleLanguages")
+            }
+        }
+    }
+
     @Published var showHistory: Bool {
         didSet { UserDefaults.standard.set(showHistory, forKey: Keys.showHistory) }
     }
@@ -85,6 +97,7 @@ final class AppState: ObservableObject {
         static let vaultPath = "vaultPath"
         static let autoLockMinutes = "autoLockMinutes"
         static let showHistory = "showHistory"
+        static let language = "appLanguage"
         static let autoBackupEnabled = "autoBackupEnabled"
         static let autoBackupPath = "autoBackupPath"
         static let autoBackupInterval = "autoBackupIntervalMinutes"
@@ -129,6 +142,7 @@ final class AppState: ObservableObject {
         autoBackupKeep = keep == 0 ? 10 : keep
         lastBackupDate = UserDefaults.standard.object(forKey: Keys.lastBackup) as? Date
         backedUpSequence = UserDefaults.standard.object(forKey: Keys.backedUpSequence) as? UInt64
+        language = UserDefaults.standard.string(forKey: Keys.language) ?? "system"
         showHistory = UserDefaults.standard.bool(forKey: Keys.showHistory)
         recordHistory = UserDefaults.standard.object(forKey: Keys.recordHistory) as? Bool ?? true
         observeSystemEvents()
@@ -180,7 +194,7 @@ final class AppState: ObservableObject {
     // MARK: - Create / unlock
 
     func createVault(password: String, confirmation: String) async {
-        guard password == confirmation else { return fail(VaultError.weakPassword("A két jelszó nem egyezik.")) }
+        guard password == confirmation else { return fail(VaultError.weakPassword(L10n.tr("A két jelszó nem egyezik."))) }
         let url = vaultURL
         await perform {
             let (vault, clientKey) = try await Task.detached { try Vault.create(at: url, password: password, stateDirectory: Vault.defaultStateDirectory) }.value
@@ -235,7 +249,7 @@ final class AppState: ObservableObject {
         let url = vaultURL
         await perform {
             guard var data = try await self.secrets.load(
-                account: SecretAccount.biometricMasterKey(header.vaultID), biometric: true, prompt: "Jegyzetek feloldása"
+                account: SecretAccount.biometricMasterKey(header.vaultID), biometric: true, prompt: L10n.tr("Jegyzetek feloldása")
             ) else { throw VaultError.biometryUnavailable }
             let masterKey = SymmetricKey(data: data)
             data.wipe()
@@ -278,7 +292,7 @@ final class AppState: ObservableObject {
         guard let signer = restoredSigner else { return }
         restoredSigner = nil
         if (try? vault.signingPublicKey()) != signer {
-            errorMessage = "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik."
+            errorMessage = L10n.tr("Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik.")
         }
     }
 
@@ -352,7 +366,7 @@ final class AppState: ObservableObject {
             data.wipe()
             try vault.approve(device: device, clientKey: clientKey)
             self.pendingDevices = vault.pendingDevices()
-            self.infoMessage = "\(device.name) jóváhagyva. Az új eszközön add meg a jelszót."
+            self.infoMessage = L10n.tr("%@ jóváhagyva. Az új eszközön add meg a jelszót.", device.name)
         }
     }
 
@@ -379,7 +393,7 @@ final class AppState: ObservableObject {
             let clientKey = SymmetricKey(data: data)
             data.wipe()
             try await Task.detached { try vault.changePassword(current: current, new: new, clientKey: clientKey) }.value
-            self.infoMessage = "A jelszó megváltozott."
+            self.infoMessage = L10n.tr("A jelszó megváltozott.")
         }
     }
 
@@ -401,7 +415,7 @@ final class AppState: ObservableObject {
                 try self.secrets.save(master, account: SecretAccount.biometricMasterKey(vault.header.vaultID), biometric: true)
             }
             self.refreshFromVault()
-            self.infoMessage = "A fő kulcs lecserélődött, minden fájl újra lett titkosítva. A többi eszközön egyszer jelszóval kell feloldani."
+            self.infoMessage = L10n.tr("A fő kulcs lecserélődött, minden fájl újra lett titkosítva. A többi eszközön egyszer jelszóval kell feloldani.")
         }
     }
 
@@ -457,7 +471,7 @@ final class AppState: ObservableObject {
     /// Rejects folders inside the vault, which would put backups into the synced vault folder.
     func chooseAutoBackupFolder(_ url: URL) {
         guard !AutoBackup.isInside(url, of: vaultURL) else {
-            errorMessage = "A mentési mappa nem lehet a széf mappájában."
+            errorMessage = L10n.tr("A mentési mappa nem lehet a széf mappájában.")
             return
         }
         autoBackupPath = url.path
@@ -487,7 +501,7 @@ final class AppState: ObservableObject {
 
     private func startAutoBackup(_ vault: Vault) {
         guard let directory = autoBackupURL, !isBackingUp else {
-            if autoBackupURL == nil { errorMessage = "Előbb válassz mentési mappát." }
+            if autoBackupURL == nil { errorMessage = L10n.tr("Előbb válassz mentési mappát.") }
             return
         }
         isBackingUp = true
@@ -516,7 +530,7 @@ final class AppState: ObservableObject {
         flushPendingSaves()
         await perform {
             try await Task.detached { try BackupArchive.export(vault: vault, to: url) }.value
-            self.infoMessage = "Mentés elkészült: \(url.lastPathComponent)"
+            self.infoMessage = L10n.tr("Mentés elkészült: %@", url.lastPathComponent)
         }
     }
 
@@ -524,7 +538,7 @@ final class AppState: ObservableObject {
         await perform {
             let result = try await Task.detached { try BackupArchive.restore(from: archive, to: directory) }.value
             self.restoredSigner = result.signerPublicKey
-            self.infoMessage = "\(result.fileCount) fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot."
+            self.infoMessage = L10n.tr("%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.", result.fileCount)
             await self.chooseVaultFolder(directory)
         }
     }
@@ -659,7 +673,7 @@ final class AppState: ObservableObject {
     /// Non-destructive alternative: creates a new note from an earlier revision.
     func createNote(from revision: NoteRevision, basedOn id: UUID) {
         let folder = notes[id]?.folderID
-        guard let newID = createNote(title: revision.title + " (korábbi verzió)", folderID: folder) else { return }
+        guard let newID = createNote(title: L10n.tr("%@ (korábbi verzió)", revision.title), folderID: folder) else { return }
         updateNote(newID) {
             $0.body = revision.body
             $0.tags = revision.tags
@@ -857,7 +871,7 @@ final class AppState: ObservableObject {
         guard let vault else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = ref.fileName
-        panel.message = "A mentett fájl titkosítatlan lesz."
+        panel.message = L10n.tr("A mentett fájl titkosítatlan lesz.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try vault.attachmentData(ref).write(to: url, options: .atomic) } catch { fail(error) }
     }

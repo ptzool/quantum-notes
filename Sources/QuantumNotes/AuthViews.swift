@@ -12,8 +12,8 @@ private struct AuthCard<Content: View>: View {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: 52))
                 .foregroundStyle(.tint)
-            Text(title).font(.title.bold())
-            Text(subtitle)
+            Text(LocalizedStringKey(title)).font(.title.bold())
+            Text(LocalizedStringKey(subtitle))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 420)
@@ -68,20 +68,20 @@ struct SetupView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.message = "Válaszd ki a széf mappáját (új vagy meglévő)."
+        panel.message = L10n.tr("Válaszd ki a széf mappáját (új vagy meglévő).")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task { await app.chooseVaultFolder(url) }
     }
 
     private func restore() {
         let open = NSOpenPanel()
-        open.message = "Válaszd ki a .qnbackup mentésfájlt."
+        open.message = L10n.tr("Válaszd ki a .qnbackup mentésfájlt.")
         guard open.runModal() == .OK, let archive = open.url else { return }
         let target = NSOpenPanel()
         target.canChooseDirectories = true
         target.canChooseFiles = false
         target.canCreateDirectories = true
-        target.message = "Válaszd ki az üres mappát, ahová a széf visszaáll."
+        target.message = L10n.tr("Válaszd ki az üres mappát, ahová a széf visszaáll.")
         guard target.runModal() == .OK, let directory = target.url else { return }
         Task { await app.restoreBackup(from: archive, into: directory.appendingPathComponent("Vault")) }
     }

@@ -91,7 +91,7 @@ public enum BackupArchive {
         let safe = !path.hasPrefix("/") && !parts.contains("..") && !parts.contains(".") && !parts.contains("")
         if path == Vault.headerFile || path == Vault.manifestFile { return }
         guard safe, parts.count == 2, allowedTopLevel.contains(parts[0]) else {
-            throw VaultError.invalidBackup("váratlan útvonal: \(path)")
+            throw VaultError.invalidBackup(L10n.tr("váratlan útvonal: %@", path))
         }
     }
 

@@ -5,10 +5,10 @@ public enum NoteSortKey: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .modified: "Módosítás ideje"
-        case .created: "Létrehozás ideje"
-        case .title: "Cím"
-        case .manual: "Kézi (húzással)"
+        case .modified: L10n.tr("Módosítás ideje")
+        case .created: L10n.tr("Létrehozás ideje")
+        case .title: L10n.tr("Cím")
+        case .manual: L10n.tr("Kézi (húzással)")
         }
     }
 

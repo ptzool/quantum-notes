@@ -64,7 +64,7 @@ struct NoteEditorView: View {
                 }
                 .menuStyle(.borderlessButton).fixedSize()
                 Label(note.modifiedAt.formatted(.dateTime.year().month().day().hour().minute()), systemImage: "clock")
-                Label("\(wordCount(note.body)) szó", systemImage: "text.word.spacing")
+                Label(L10n.tr("%lld szó", wordCount(note.body)), systemImage: "text.word.spacing")
                 Spacer()
                 Picker("Mód", selection: $showPreview) {
                     Image(systemName: "pencil").tag(false)
@@ -80,7 +80,7 @@ struct NoteEditorView: View {
     }
 
     private func folderName(_ note: Note) -> String {
-        note.folderID.flatMap { app.folders[$0]?.name } ?? "Mappa nélkül"
+        note.folderID.flatMap { app.folders[$0]?.name } ?? L10n.tr("Mappa nélkül")
     }
 
     private func wordCount(_ text: String) -> Int {
@@ -114,12 +114,12 @@ struct NoteEditorView: View {
 
     private var formatBar: some View {
         HStack(spacing: 2) {
-            formatButton("bold", "Félkövér (**)") { controller.wrapSelection(prefix: "**", suffix: "**", placeholder: "szöveg") }
-            formatButton("italic", "Dőlt (*)") { controller.wrapSelection(prefix: "*", suffix: "*", placeholder: "szöveg") }
+            formatButton("bold", "Félkövér (**)") { controller.wrapSelection(prefix: "**", suffix: "**", placeholder: L10n.tr("szöveg")) }
+            formatButton("italic", "Dőlt (*)") { controller.wrapSelection(prefix: "*", suffix: "*", placeholder: L10n.tr("szöveg")) }
             formatButton("textformat.size", "Címsor") { controller.toggleLinePrefix("## ") }
             formatButton("list.bullet", "Lista") { controller.toggleLinePrefix("- ") }
             formatButton("quote.opening", "Idézet") { controller.toggleLinePrefix("> ") }
-            formatButton("chevron.left.forwardslash.chevron.right", "Kód") { controller.wrapSelection(prefix: "`", suffix: "`", placeholder: "kód") }
+            formatButton("chevron.left.forwardslash.chevron.right", "Kód") { controller.wrapSelection(prefix: "`", suffix: "`", placeholder: L10n.tr("kód")) }
             Divider().frame(height: 16).padding(.horizontal, 6)
             formatButton("link", "Hivatkozás másik jegyzetre ([[ ]])") { pickingLink = true }
                 .popover(isPresented: $pickingLink, arrowEdge: .bottom) { linkPicker }
@@ -134,7 +134,7 @@ struct NoteEditorView: View {
     private func formatButton(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: symbol).frame(width: 26, height: 22) }
             .buttonStyle(.borderless)
-            .help(help)
+            .help(L10n.tr(help))
     }
 
     private var linkPicker: some View {
@@ -207,7 +207,7 @@ struct NoteEditorView: View {
     private func attachmentSection(_ note: Note) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("Mellékletek (\(note.attachments.count))", systemImage: "paperclip").font(.subheadline.bold())
+                Label(L10n.tr("Mellékletek (%lld)", note.attachments.count), systemImage: "paperclip").font(.subheadline.bold())
                 Spacer()
                 Button("Hozzáadás…") { importing = true }.controlSize(.small)
             }
@@ -238,7 +238,7 @@ struct NoteEditorView: View {
         let backlinks = app.backlinks(for: noteID)
         if !backlinks.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Label("Hivatkozások erre (\(backlinks.count))", systemImage: "arrow.turn.down.left").font(.subheadline.bold())
+                Label(L10n.tr("Hivatkozások erre (%lld)", backlinks.count), systemImage: "arrow.turn.down.left").font(.subheadline.bold())
                 ForEach(backlinks) { other in
                     Button { app.openNote(other.id) } label: { Label(other.displayTitle, systemImage: "note.text") }
                         .buttonStyle(.link)

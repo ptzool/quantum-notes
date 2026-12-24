@@ -19,21 +19,21 @@ public enum VaultError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidCredentials: "Hibás jelszó vagy kliens kulcs."
-        case .corruptedData(let detail): "Sérült vagy hamisított adat: \(detail)"
-        case .unsupportedVersion(let version): "Nem támogatott formátumverzió: \(version)"
-        case .weakPassword(let reason): reason
-        case .notFound: "Az elem nem található."
-        case .vaultAlreadyExists: "Ebben a mappában már létezik széf."
-        case .invalidRecoveryKey: "Érvénytelen helyreállítási kulcs."
-        case .attachmentTooLarge: "A melléklet túl nagy (maximum 256 MB)."
-        case .invalidBackup(let detail): "Érvénytelen mentés: \(detail)"
-        case .keychain(let status): "Kulcstár hiba (\(status))."
-        case .biometryUnavailable: "A Touch ID nem érhető el."
-        case .cancelled: "Megszakítva."
-        case .enrollmentFailed(let detail): "Eszköz-regisztráció sikertelen: \(detail)"
-        case .invalidShares(let detail): "Érvénytelen kulcsrészek: \(detail)"
-        case .rotationBlocked(let detail): "A kulcsforgatás nem indítható: \(detail)"
+        case .invalidCredentials: L10n.tr("Hibás jelszó vagy kliens kulcs.")
+        case .corruptedData(let detail): L10n.tr("Sérült vagy hamisított adat: %@", L10n.tr(detail))
+        case .unsupportedVersion(let version): L10n.tr("Nem támogatott formátumverzió: %lld", version)
+        case .weakPassword(let reason): L10n.tr(reason)
+        case .notFound: L10n.tr("Az elem nem található.")
+        case .vaultAlreadyExists: L10n.tr("Ebben a mappában már létezik széf.")
+        case .invalidRecoveryKey: L10n.tr("Érvénytelen helyreállítási kulcs.")
+        case .attachmentTooLarge: L10n.tr("A melléklet túl nagy (maximum 256 MB).")
+        case .invalidBackup(let detail): L10n.tr("Érvénytelen mentés: %@", L10n.tr(detail))
+        case .keychain(let status): L10n.tr("Kulcstár hiba (%lld).", Int(status))
+        case .biometryUnavailable: L10n.tr("A Touch ID nem érhető el.")
+        case .cancelled: L10n.tr("Megszakítva.")
+        case .enrollmentFailed(let detail): L10n.tr("Eszköz-regisztráció sikertelen: %@", detail)
+        case .invalidShares(let detail): L10n.tr("Érvénytelen kulcsrészek: %@", L10n.tr(detail))
+        case .rotationBlocked(let detail): L10n.tr("A kulcsforgatás nem indítható: %@", L10n.tr(detail))
         }
     }
 }

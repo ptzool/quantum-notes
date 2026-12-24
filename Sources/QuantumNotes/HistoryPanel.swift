@@ -30,7 +30,7 @@ struct HistoryPanel: View {
             HStack {
                 Label("Előzmények", systemImage: "clock.arrow.circlepath").font(.headline)
                 Spacer()
-                Text("\(revisions.count) verzió").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.tr("%lld verzió", revisions.count)).font(.caption).foregroundStyle(.secondary)
             }
             .padding(12)
             if !app.recordHistory {
@@ -99,7 +99,7 @@ private struct RevisionRow: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if isCurrent { badge("aktuális", .green) }
+                        if isCurrent { badge(L10n.tr("aktuális"), .green) }
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down").font(.caption).foregroundStyle(.tertiary)
                     }
                     summary(delta)
@@ -117,13 +117,13 @@ private struct RevisionRow: View {
             Button("Visszaállítás", role: .destructive) { app.restoreRevision(revision, in: noteID) }
             Button("Mégse", role: .cancel) {}
         } message: {
-            Text("A jegyzet címe, szövege és címkéi a(z) \(revision.date.formatted(.dateTime.month().day().hour().minute())) állapotra cserélődnek. A mostani tartalom külön verzióként megmarad az előzményekben, a mellékletek nem változnak.")
+            Text(L10n.tr("A jegyzet címe, szövege és címkéi a(z) %@ állapotra cserélődnek. A mostani tartalom külön verzióként megmarad az előzményekben, a mellékletek nem változnak.", revision.date.formatted(.dateTime.month().day().hour().minute())))
         }
     }
 
     @ViewBuilder private func summary(_ delta: RevisionDelta) -> some View {
         if delta.isInitial {
-            Text("Létrehozva · \(delta.addedLines) sor").font(.caption).foregroundStyle(.secondary)
+            Text(L10n.tr("Létrehozva · %lld sor", delta.addedLines)).font(.caption).foregroundStyle(.secondary)
         } else {
             HStack(spacing: 8) {
                 if delta.addedLines > 0 { Text("+\(delta.addedLines)").foregroundStyle(.green) }
@@ -141,12 +141,12 @@ private struct RevisionRow: View {
     @ViewBuilder private func details(_ delta: RevisionDelta) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let change = delta.titleChange {
-                Text("Cím: „\(change.from)” → „\(change.to)”").font(.caption)
+                Text(L10n.tr("Cím: „%@” → „%@”", change.from, change.to)).font(.caption)
             }
-            if !delta.tagsAdded.isEmpty { Text("Új címke: " + delta.tagsAdded.map { "#\($0)" }.joined(separator: " ")).font(.caption) }
-            if !delta.tagsRemoved.isEmpty { Text("Törölt címke: " + delta.tagsRemoved.map { "#\($0)" }.joined(separator: " ")).font(.caption) }
-            if !delta.attachmentsAdded.isEmpty { Text("Új melléklet: " + delta.attachmentsAdded.joined(separator: ", ")).font(.caption) }
-            if !delta.attachmentsRemoved.isEmpty { Text("Törölt melléklet: " + delta.attachmentsRemoved.joined(separator: ", ")).font(.caption) }
+            if !delta.tagsAdded.isEmpty { Text(L10n.tr("Új címke: %@", delta.tagsAdded.map { "#\($0)" }.joined(separator: " "))).font(.caption) }
+            if !delta.tagsRemoved.isEmpty { Text(L10n.tr("Törölt címke: %@", delta.tagsRemoved.map { "#\($0)" }.joined(separator: " "))).font(.caption) }
+            if !delta.attachmentsAdded.isEmpty { Text(L10n.tr("Új melléklet: %@", delta.attachmentsAdded.joined(separator: ", "))).font(.caption) }
+            if !delta.attachmentsRemoved.isEmpty { Text(L10n.tr("Törölt melléklet: %@", delta.attachmentsRemoved.joined(separator: ", "))).font(.caption) }
             DiffView(rows: Self.compact(delta.lines))
             if !isCurrent {
                 HStack {
@@ -199,7 +199,7 @@ private struct DiffView: View {
                 switch row {
                 case .line(_, let line): lineView(line)
                 case .skipped(_, let count):
-                    Text("… \(count) változatlan sor").font(.caption2).foregroundStyle(.tertiary).padding(.vertical, 2)
+                    Text(L10n.tr("… %lld változatlan sor", count)).font(.caption2).foregroundStyle(.tertiary).padding(.vertical, 2)
                 }
             }
         }

@@ -65,7 +65,7 @@ public struct Note: Codable, Hashable, Identifiable, Sendable {
         self.revisions = []
     }
 
-    public var displayTitle: String { title.isEmpty ? "Névtelen jegyzet" : title }
+    public var displayTitle: String { title.isEmpty ? L10n.tr("Névtelen jegyzet") : title }
 }
 
 public struct Folder: Codable, Hashable, Identifiable, Sendable {
@@ -130,7 +130,7 @@ public enum PasswordPolicy {
 
     public static func validate(_ password: String) throws {
         guard password.count >= minimumLength else {
-            throw VaultError.weakPassword("A jelszó legalább \(minimumLength) karakter legyen.")
+            throw VaultError.weakPassword(L10n.tr("A jelszó legalább %lld karakter legyen.", minimumLength))
         }
         let classes = [
             password.contains { $0.isLowercase },
@@ -139,7 +139,7 @@ public enum PasswordPolicy {
             password.contains { !$0.isLetter && !$0.isNumber },
         ].filter { $0 }.count
         guard classes >= 2 else {
-            throw VaultError.weakPassword("Használj legalább két fajta karaktert (kis/nagybetű, szám, szimbólum).")
+            throw VaultError.weakPassword(L10n.tr("Használj legalább két fajta karaktert (kis/nagybetű, szám, szimbólum)."))
         }
     }
 }

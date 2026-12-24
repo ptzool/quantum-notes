@@ -56,8 +56,8 @@ struct MainView: View {
                     } else {
                         Divider()
                         Picker("Irány", selection: $app.sortAscending) {
-                            Text(app.sortKey == .title ? "A → Z" : "Régebbi elöl").tag(true)
-                            Text(app.sortKey == .title ? "Z → A" : "Újabb elöl").tag(false)
+                            Text(app.sortKey == .title ? L10n.tr("A → Z") : L10n.tr("Régebbi elöl")).tag(true)
+                            Text(app.sortKey == .title ? L10n.tr("Z → A") : L10n.tr("Újabb elöl")).tag(false)
                         }
                         .pickerStyle(.inline)
                     }
@@ -73,7 +73,7 @@ struct MainView: View {
                 Button { prompt = .newFolder(parent: selectedFolderID) } label: {
                     Label("Új mappa", systemImage: "folder.badge.plus")
                 }
-                .help(selectedFolderID == nil ? "Új mappa" : "Új almappa a kijelölt mappában")
+                .help(selectedFolderID == nil ? L10n.tr("Új mappa") : L10n.tr("Új almappa a kijelölt mappában"))
             }
             ToolbarItem {
                 Toggle(isOn: $app.showHistory) { Label("Előzmények", systemImage: "clock.arrow.circlepath") }
@@ -103,7 +103,7 @@ struct MainView: View {
     @ViewBuilder private var integrityBanner: some View {
         if !app.integrityIssues.isEmpty {
             HStack {
-                Label("Integritási figyelmeztetés: \(app.integrityIssues.count) eltérés a széf aláírt jegyzékétől (visszacserélt vagy törölt fájl lehetséges).", systemImage: "exclamationmark.shield")
+                Label(L10n.tr("Integritási figyelmeztetés: %lld eltérés a széf aláírt jegyzékétől (visszacserélt vagy törölt fájl lehetséges).", app.integrityIssues.count), systemImage: "exclamationmark.shield")
                 Spacer()
                 Button("Részletek…") { confirmingAccept = true }
             }
@@ -120,7 +120,7 @@ struct MainView: View {
 
     @ViewBuilder private var unreadableBanner: some View {
         if app.unreadableCount > 0 {
-            Label("\(app.unreadableCount) fájl nem olvasható (sérült vagy más kulccsal titkosított).", systemImage: "exclamationmark.triangle")
+            Label(L10n.tr("%lld fájl nem olvasható (sérült vagy más kulccsal titkosított).", app.unreadableCount), systemImage: "exclamationmark.triangle")
                 .font(.caption).padding(6).frame(maxWidth: .infinity).background(.yellow.opacity(0.25))
         }
     }
@@ -162,13 +162,13 @@ private struct SidebarView: View {
             }
         }
         .confirmationDialog(
-            "Törlöd a(z) #\(tagToDelete?.tag ?? "") címkét?",
+            L10n.tr("Törlöd a(z) #%@ címkét?", tagToDelete?.tag ?? ""),
             isPresented: Binding(get: { tagToDelete != nil }, set: { if !$0 { tagToDelete = nil } }),
             presenting: tagToDelete
         ) { item in
             Button("Törlés mindenhonnan", role: .destructive) { app.deleteTag(item.tag) }
         } message: { item in
-            Text("A címke \(item.count) jegyzetről lekerül. A jegyzetek megmaradnak.")
+            Text(L10n.tr("A címke %lld jegyzetről lekerül. A jegyzetek megmaradnak.", item.count))
         }
     }
 }
@@ -245,7 +245,7 @@ private struct NoteRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(note.displayTitle).font(.headline).lineLimit(1)
-            Text(note.body.isEmpty ? "Üres jegyzet" : note.body.replacingOccurrences(of: "\n", with: " "))
+            Text(note.body.isEmpty ? L10n.tr("Üres jegyzet") : note.body.replacingOccurrences(of: "\n", with: " "))
                 .font(.callout).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 6) {
                 Text(note.modifiedAt, format: .dateTime.year().month().day().hour().minute())
@@ -290,13 +290,13 @@ private struct NoteListView: View {
         }
         .overlay {
             if app.visibleNotes.isEmpty {
-                ContentUnavailableView(app.searchText.isEmpty ? "Nincs jegyzet" : "Nincs találat", systemImage: app.searchText.isEmpty ? "note.text" : "magnifyingglass")
+                ContentUnavailableView(app.searchText.isEmpty ? L10n.tr("Nincs jegyzet") : L10n.tr("Nincs találat"), systemImage: app.searchText.isEmpty ? "note.text" : "magnifyingglass")
             }
         }
         .confirmationDialog("Biztosan törlöd a jegyzetet?", isPresented: Binding(get: { noteToDelete != nil }, set: { if !$0 { noteToDelete = nil } }), presenting: noteToDelete) { note in
             Button("Törlés", role: .destructive) { app.deleteNote(note.id) }
         } message: { note in
-            Text("„\(note.displayTitle)” és a mellékletei véglegesen törlődnek.")
+            Text(L10n.tr("„%@” és a mellékletei véglegesen törlődnek.", note.displayTitle))
         }
     }
 }
@@ -326,9 +326,9 @@ private struct NamePromptSheet: View {
 
     private var title: String {
         switch prompt {
-        case .newFolder: "Új mappa"
-        case .rename: "Mappa átnevezése"
-        case .style: "Mappa"
+        case .newFolder: L10n.tr("Új mappa")
+        case .rename: L10n.tr("Mappa átnevezése")
+        case .style: L10n.tr("Mappa")
         }
     }
 
@@ -351,7 +351,7 @@ private struct LevelBadge: View {
             ForEach(0..<level, id: \.self) { _ in Circle().frame(width: 4, height: 4) }
         }
         .foregroundStyle(.tint)
-        .help("Szint: \(level)")
+        .help(L10n.tr("Szint: %lld", level))
     }
 }
 

@@ -16,6 +16,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/QuantumNotes"
 cp "$(dirname "$BIN")/qn" build/qn
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Translations (hu, en, de): inside the app bundle, and next to qn for the command-line tool.
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
+rm -rf build/Localization
+cp -R Resources/Localization build/Localization
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -25,6 +29,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Quantum Notes</string>
   <key>CFBundleDisplayName</key><string>Quantum Notes</string>
   <key>CFBundleIdentifier</key><string>hu.quantumnotes.app</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>hu</string><string>en</string><string>de</string></array>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>QuantumNotes</string>
   <key>CFBundlePackageType</key><string>APPL</string>

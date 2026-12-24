@@ -40,6 +40,10 @@ struct QuantumNotesApp: App {
                     .keyboardShortcut("l")
                     .disabled(app.phase != .unlocked)
             }
+            CommandGroup(replacing: .importExport) {
+                Button("Importálás Joplinból…") { app.chooseJoplinImport() }
+                    .disabled(app.phase != .unlocked)
+            }
         }
 
         Settings {

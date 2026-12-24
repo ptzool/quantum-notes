@@ -25,7 +25,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (88 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (94 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 
@@ -53,6 +53,7 @@ Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az a
 
 - **Aláírt (ML-DSA-87) mentés** egy fájlba, útvonal- és aláírás-ellenőrzéssel
 - **Automatikus mentés** megadott mappába: időzítve, változás esetén, zároláskor, régi mentések törlésével
+- **Joplin import** JEX archívumból vagy RAW export mappából: jegyzetfüzetek, címkék, teendők, mellékletek és hivatkozások
 - `qn` parancssori eszköz listázáshoz, kereséshez, megtekintéshez és exportáláshoz
 - Saját alkalmazásikon
 - A felület és a `qn` üzenetei **magyarul, angolul és németül** (a rendszer nyelvét követi, vagy a Beállítások › Általános alatt választható)
@@ -67,7 +68,7 @@ A részletes, számozott feladatlista a [`.kiro/specs/quantum-notes/tasks.md`](.
 | **0.2 Védelem** | Rollback-védelem, memória- és kijelzővédelem, kulcsforgatás, Shamir | kész |
 | **0.3 Használhatóság** | Almappák, mappastílus, előzmények, hivatkozások, szerkesztő, rendezés, automatikus mentés, ikon | kész |
 | **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorúbb backup-eredetellenőrzés | következő |
-| **0.5 Adatkezelés** | Szemétkosár visszaállítással, összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian/Joplin mappából, melléklet előnézet memóriából | tervezett |
+| **0.5 Adatkezelés** | Szemétkosár visszaállítással, összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian mappából, melléklet előnézet memóriából | tervezett |
 | **0.6 Hardver és terjesztés** | Fejlesztői aláírás, App Sandbox, hardened runtime, Secure Enclave (KEM kulcs, kliens kulcs lezárása), notarizálás | tervezett, Apple Developer tanúsítvány kell |
 | **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), licenc kiválasztása, közreműködési útmutató, CI (`swift test`) | folyamatban |
 | **0.7 Minőség** | `AppState` szétválasztása tesztelhető rétegre, `qn` integrációs tesztek, Keychain/Touch ID tesztek aláírt buildben, fuzz tesztek a fájlformátum-olvasókra, nagyobb padding-blokkok | tervezett |
@@ -84,6 +85,7 @@ Amit nem tervezünk: saját szinkronszerver, felhőfiók, valódi kvantumkulcs-s
 - **Címkék:** a címkére jobb gombbal „Címke törlése…” az összes jegyzetről leveszi.
 - **Automatikus mentés:** Beállítások › Mentés. Megadott mappába időbélyeges `QuantumNotes-ÉÉÉÉHHNN-ÓÓPPMM.qnbackup` fájlokat készít (15 percenként, óránként, 6 óránként vagy naponta), csak ha volt változás. Zároláskor is ment, ha maradt mentetlen változás. A megadott darabszám fölötti régi automatikus mentéseket törli, más fájlhoz nem nyúl. Csak feloldott széfnél fut.
 - **Mellékletek:** egy jegyzethez tetszőleges számú fájl csatolható a Hozzáadás gombbal vagy a jegyzetre húzással.
+- **Joplin import:** Joplinban Fájl › Exportálás › JEX (vagy RAW), majd Quantum Notesban Fájl › Importálás Joplinból… (vagy Beállítások › Biztonsági mentés). Minden egy új „Joplin import (dátum)” mappába kerül. A jegyzetfüzetek megtartják a beágyazást, a címkék és a teendő-jelölés címke lesz, a mellékletek titkosítva a széfbe kerülnek, a `[szöveg](:/id)` hivatkozásokból `[[Cím|szöveg]]` lesz, a melléklet-hivatkozásokból 📎 jel. A titkosított, kukába tett és ütköző elemeket kihagyja és megszámolja. Maga az export titkosítatlan, ezért utána érdemes törölni.
 - **Kulcsok:** Beállítások › Biztonság: jelszócsere, helyreállítási kulcs megjelenítése és felosztása, fő kulcs és kliens kulcs cseréje, új eszközök jóváhagyása.
 
 ## Telepítés és futtatás

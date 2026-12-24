@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import QuantumNotesCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SidebarSelection: Hashable {
     case all
@@ -541,6 +542,49 @@ final class AppState: ObservableObject {
             self.infoMessage = L10n.tr("%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.", result.fileCount)
             await self.chooseVaultFolder(directory)
         }
+    }
+
+    // MARK: - Import
+
+    /// Asks for a Joplin JEX file or RAW export folder and imports it into a new folder.
+    func chooseJoplinImport() {
+        guard phase == .unlocked else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [UTType(filenameExtension: "jex") ?? .data, .folder]
+        panel.message = L10n.tr("Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját.")
+        panel.prompt = L10n.tr("Importálás")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await importJoplin(from: url) }
+    }
+
+    func importJoplin(from url: URL) async {
+        guard let vault else { return }
+        flushPendingSaves()
+        let rootName = L10n.tr("Joplin import (%@)", Date().formatted(.dateTime.year().month().day().hour().minute()))
+        await perform {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let summary = try await Task.detached {
+                try JoplinImporter.run(from: url, into: vault, rootFolderName: rootName)
+            }.value
+            self.refreshFromVault()
+            if let root = summary.rootFolderID { self.selection = .folder(root) }
+            self.infoMessage = Self.describe(summary, rootName: rootName)
+        }
+    }
+
+    private static func describe(_ summary: JoplinImportSummary, rootName: String) -> String {
+        var lines = [L10n.tr("Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába.",
+                             summary.notes, summary.folders, summary.attachments, rootName)]
+        if summary.skippedEncrypted + summary.skippedDeletedOrConflict + summary.skippedAttachments > 0 {
+            lines.append(L10n.tr("Kihagyva: %lld titkosított elem, %lld törölt vagy ütköző jegyzet, %lld hiányzó vagy túl nagy melléklet.",
+                                 summary.skippedEncrypted, summary.skippedDeletedOrConflict, summary.skippedAttachments))
+        }
+        lines.append(L10n.tr("Az export titkosítatlan, importálás után érdemes törölni."))
+        return lines.joined(separator: "\n\n")
     }
 
     // MARK: - Notes

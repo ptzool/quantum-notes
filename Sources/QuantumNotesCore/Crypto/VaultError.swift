@@ -16,6 +16,7 @@ public enum VaultError: LocalizedError, Equatable {
     case enrollmentFailed(String)
     case invalidShares(String)
     case rotationBlocked(String)
+    case invalidImport(String)
 
     public var errorDescription: String? {
         switch self {
@@ -34,6 +35,7 @@ public enum VaultError: LocalizedError, Equatable {
         case .enrollmentFailed(let detail): L10n.tr("Eszköz-regisztráció sikertelen: %@", detail)
         case .invalidShares(let detail): L10n.tr("Érvénytelen kulcsrészek: %@", L10n.tr(detail))
         case .rotationBlocked(let detail): L10n.tr("A kulcsforgatás nem indítható: %@", L10n.tr(detail))
+        case .invalidImport(let detail): L10n.tr("Az importálás nem sikerült: %@", L10n.tr(detail))
         }
     }
 }

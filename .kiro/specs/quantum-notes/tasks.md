@@ -24,7 +24,7 @@
   - [x] 8.3 Beállítások: auto-zárolás, Touch ID, jelszócsere, eszközjóváhagyás, backup
   - [x] 8.4 Automatikus zárolás (inaktivitás, alvó mód, képernyőzár)
 - [x] 9. Parancssori eszköz `qn` (11)
-- [x] 10. Core tesztcsomag és README (jelenleg 88 teszt)
+- [x] 10. Core tesztcsomag és README (jelenleg 94 teszt)
 
 ## Tervezett: biztonság
 
@@ -72,7 +72,8 @@
 - [ ] 20. Összefésülés ütközéskor (verziótörténet vagy ütközési másolat)
 - [x] 21a. Jegyzetek verziótörténete (oldalsó panel, diff, visszaállítás)
 - [ ] 21b. Szemétkosár visszaállítással
-- [ ] 22. Importálás Obsidian/Joplin mappából
+- [x] 22a. Importálás Joplinból (JEX és RAW): jegyzetfüzetek, címkék, teendők, mellékletek, hivatkozások
+- [ ] 22b. Importálás Obsidian mappából
 - [ ] 23. iOS alkalmazás a Core könyvtárra építve (Secure Enclave, `SecureEnclave.MLKEM1024`, ugyanaz a párosítási folyamat)
 
 ## Tesztlefedettség pótlása

@@ -27,7 +27,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 88 tests.
+A working first version for daily use (0.x). The Core layer is covered by 94 tests.
 
 ### Writing
 
@@ -55,6 +55,7 @@ A working first version for daily use (0.x). The Core layer is covered by 88 tes
 
 - **Signed (ML-DSA-87) single-file backup** with path and signature checks on restore
 - **Automatic backup** into a chosen folder: scheduled, only when something changed, on lock, with pruning of old backups
+- **Joplin import** from a JEX archive or RAW export folder: notebooks, tags, to-dos, attachments and note links
 - `qn` command-line tool for listing, searching, viewing and exporting
 - App icon
 - Interface and `qn` messages in **English, German and Hungarian** (follows the system language, or pick one in Settings › General)
@@ -69,7 +70,7 @@ The detailed numbered task list is in [`.kiro/specs/quantum-notes/tasks.md`](.ki
 | **0.2 Protection** | Rollback protection, memory and screen protection, key rotation, Shamir | done |
 | **0.3 Usability** | Subfolders, folder style, history, links, editor, sorting, automatic backup, icon | done |
 | **0.4 Hardening** | Argon2id instead of PBKDF2 (versioned, migrated on password change), local delay after wrong passwords, FileVault check, stricter backup origin check | next |
-| **0.5 Data handling** | Trash with restore, merge or conflict copies when two devices edit at once, import from Obsidian/Joplin folders, in-memory attachment preview | planned |
+| **0.5 Data handling** | Trash with restore, merge or conflict copies when two devices edit at once, import from Obsidian folders, in-memory attachment preview | planned |
 | **0.6 Hardware and distribution** | Developer signing, App Sandbox, hardened runtime, Secure Enclave (KEM key, client key wrapping), notarization | planned, needs an Apple Developer certificate |
 | **0.65 Open source** | Localization (English, German, Hungarian: done), choose a license, contributing guide, CI (`swift test`) | in progress |
 | **0.7 Quality** | Testable `AppState` layer, `qn` integration tests, Keychain/Touch ID tests in a signed build, fuzzing of file readers, larger padding blocks | planned |
@@ -86,6 +87,7 @@ Not planned: a sync server, cloud accounts, or real quantum key distribution (QK
 - **Tags:** right-click a tag and choose delete to remove it from all notes.
 - **Automatic backup:** Settings › Backup. It writes timestamped `QuantumNotes-YYYYMMDD-HHMMSS.qnbackup` files (every 15 minutes, hourly, every 6 hours or daily), only when something changed, and also on lock. Older automatic backups beyond the chosen count are removed, other files are never touched. It runs only while the vault is unlocked.
 - **Attachments:** attach any number of files with the Add button or by dropping them on the note.
+- **Import from Joplin:** in Joplin use File › Export all › JEX (or RAW), then File › Import from Joplin… in Quantum Notes (or Settings › Backup). Everything goes into a new folder named "Joplin import (date)". Notebooks keep their nesting, tags and the to-do flag become tags, attachments are encrypted into the vault, `[label](:/id)` links become `[[Title|label]]`, and attachment links become a 📎 marker. Encrypted, trashed and conflict items are skipped and counted. The export itself is unencrypted, so delete it afterwards.
 - **Keys:** Settings › Security: change password, show or split the recovery key, rotate the master key or client key, approve new devices.
 
 ## Build and run

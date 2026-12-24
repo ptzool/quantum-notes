@@ -43,6 +43,8 @@
 "Az azonosító nem egyértelmű (%lld találat)." = "The ID is ambiguous (%lld matches).";
 "Az elem nem található." = "The item was not found.";
 "Az előzmények rögzítése ki van kapcsolva (Beállítások › Általános)." = "History recording is turned off (Settings › General).";
+"Az export titkosítatlan, importálás után érdemes törölni." = "The export is unencrypted; consider deleting it after the import.";
+"Az importálás nem sikerült: %@" = "Import failed: %@";
 "Az új nyelv az alkalmazás újraindítása után lép érvénybe." = "The new language takes effect after the app is restarted.";
 "Biztonság" = "Security";
 "Biztonsági mentés" = "Backup";
@@ -102,6 +104,8 @@
 "Húzz ide egy vagy több fájlt, vagy használd a Hozzáadás gombot." = "Drop one or more files here, or use the Add button.";
 "Idézet" = "Quote";
 "Ikon és szint…" = "Icon and level…";
+"Importálás" = "Import";
+"Importálás Joplinból…" = "Import from Joplin…";
 "Információ" = "Information";
 "Integritás: %@" = "Integrity: %@";
 "Integritási eltérések" = "Integrity differences";
@@ -122,11 +126,15 @@
 "Jelszó módosítása" = "Change password";
 "Jelszó újra" = "Repeat password";
 "Jelszó: " = "Password: ";
+"Joplin import (%@)" = "Joplin import (%@)";
+"Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába." = "Joplin import finished: %lld notes, %lld folders, %lld attachments into “%@”.";
+"Joplinban: Fájl › Exportálás › JEX vagy RAW. A jegyzetek, jegyzetfüzetek, címkék és mellékletek egy új mappába kerülnek, a jegyzetek közti hivatkozások [[…]] hivatkozásokká alakulnak. Az exportfájl titkosítatlan, importálás után érdemes törölni." = "In Joplin: File › Export all › JEX or RAW. Notes, notebooks, tags and attachments go into a new folder, and links between notes become [[…]] links. The export file is unencrypted; consider deleting it after the import.";
 "Jóváhagyás" = "Approve";
 "Jóváhagyásra várakozás. Ellenőrizd, hogy a másik eszközön ez az ujjlenyomat látszik:" = "Waiting for approval. Check that the other device shows this fingerprint:";
 "KDF paraméterek" = "KDF parameters";
 "Keresés a jegyzetekben" = "Search notes";
 "Keresés közben a találati sorrend érvényes." = "While searching, the order of the results applies.";
+"Kihagyva: %lld titkosított elem, %lld törölt vagy ütköző jegyzet, %lld hiányzó vagy túl nagy melléklet." = "Skipped: %lld encrypted items, %lld deleted or conflicting notes, %lld missing or too large attachments.";
 "Kiválasztás" = "Choose";
 "Kiválasztás…" = "Choose…";
 "Kiírva: %@ (titkosítatlan)" = "Written: %@ (unencrypted)";
@@ -219,6 +227,7 @@
 "Visszaállítás…" = "Restore…";
 "Válassz egy jegyzetet, vagy hozz létre újat (⌘N)." = "Select a note, or create a new one (⌘N).";
 "Válaszd ki a .qnbackup mentésfájlt." = "Choose the .qnbackup file.";
+"Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját." = "Choose the Joplin JEX export (.jex) or the RAW export folder.";
 "Válaszd ki a széf mappáját (új vagy meglévő)." = "Choose the vault folder (new or existing).";
 "Válaszd ki az üres mappát, ahová a széf visszaáll." = "Choose the empty folder to restore the vault into.";
 "Z → A" = "Z → A";
@@ -231,6 +240,7 @@
 "az aláírás érvénytelen" = "the signature is invalid";
 "az összerakott titok ellenőrzőösszege hibás" = "the checksum of the combined secret is wrong";
 "csonka fájl" = "truncated file";
+"csonka tar fájl" = "truncated tar file";
 "címkék: %@" = "tags: %@";
 "elgépelés (az ellenőrzőösszeg nem egyezik)" = "typo (the checksum does not match)";
 "előbb vizsgáld meg az integritási figyelmeztetéseket" = "review the integrity warnings first";
@@ -252,9 +262,13 @@
 "mappa: %@" = "folder: %@";
 "melléklet %lld: %@ (%lld bájt)" = "attachment %lld: %@ (%lld bytes)";
 "módosítva: %@" = "modified: %@";
+"nem Joplin export" = "not a Joplin export";
+"nem tar fájl" = "not a tar file";
 "nincs kiválasztva" = "not selected";
 "nincs megadva rész" = "no share given";
 "szöveg" = "text";
+"túl nagy elem" = "item too large";
+"túl sok elem" = "too many items";
 "vannak olvashatatlan fájlok" = "there are unreadable files";
 "váratlan útvonal: %@" = "unexpected path: %@";
 "Általános" = "General";

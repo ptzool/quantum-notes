@@ -169,6 +169,11 @@ private struct BackupSettings: View {
         } else {
             Form {
                 autoBackupSection
+                Section("Importálás") {
+                    Button("Importálás Joplinból…") { app.chooseJoplinImport() }
+                    Text("Joplinban: Fájl › Exportálás › JEX vagy RAW. A jegyzetek, jegyzetfüzetek, címkék és mellékletek egy új mappába kerülnek, a jegyzetek közti hivatkozások [[…]] hivatkozásokká alakulnak. Az exportfájl titkosítatlan, importálás után érdemes törölni.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Section("Kézi mentés") {
                     Text("A mentés egyetlen fájl, ami a titkosított széf fájljait tartalmazza, ML-DSA-87 aláírással. Megnyitásához ugyanaz a jelszó és kliens kulcs kell, mint a széfhez.")
                         .font(.callout)

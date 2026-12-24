@@ -43,6 +43,8 @@
 "Az azonosító nem egyértelmű (%lld találat)." = "Az azonosító nem egyértelmű (%lld találat).";
 "Az elem nem található." = "Az elem nem található.";
 "Az előzmények rögzítése ki van kapcsolva (Beállítások › Általános)." = "Az előzmények rögzítése ki van kapcsolva (Beállítások › Általános).";
+"Az export titkosítatlan, importálás után érdemes törölni." = "Az export titkosítatlan, importálás után érdemes törölni.";
+"Az importálás nem sikerült: %@" = "Az importálás nem sikerült: %@";
 "Az új nyelv az alkalmazás újraindítása után lép érvénybe." = "Az új nyelv az alkalmazás újraindítása után lép érvénybe.";
 "Biztonság" = "Biztonság";
 "Biztonsági mentés" = "Biztonsági mentés";
@@ -102,6 +104,8 @@
 "Húzz ide egy vagy több fájlt, vagy használd a Hozzáadás gombot." = "Húzz ide egy vagy több fájlt, vagy használd a Hozzáadás gombot.";
 "Idézet" = "Idézet";
 "Ikon és szint…" = "Ikon és szint…";
+"Importálás" = "Importálás";
+"Importálás Joplinból…" = "Importálás Joplinból…";
 "Információ" = "Információ";
 "Integritás: %@" = "Integritás: %@";
 "Integritási eltérések" = "Integritási eltérések";
@@ -122,11 +126,15 @@
 "Jelszó módosítása" = "Jelszó módosítása";
 "Jelszó újra" = "Jelszó újra";
 "Jelszó: " = "Jelszó: ";
+"Joplin import (%@)" = "Joplin import (%@)";
+"Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába." = "Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába.";
+"Joplinban: Fájl › Exportálás › JEX vagy RAW. A jegyzetek, jegyzetfüzetek, címkék és mellékletek egy új mappába kerülnek, a jegyzetek közti hivatkozások [[…]] hivatkozásokká alakulnak. Az exportfájl titkosítatlan, importálás után érdemes törölni." = "Joplinban: Fájl › Exportálás › JEX vagy RAW. A jegyzetek, jegyzetfüzetek, címkék és mellékletek egy új mappába kerülnek, a jegyzetek közti hivatkozások [[…]] hivatkozásokká alakulnak. Az exportfájl titkosítatlan, importálás után érdemes törölni.";
 "Jóváhagyás" = "Jóváhagyás";
 "Jóváhagyásra várakozás. Ellenőrizd, hogy a másik eszközön ez az ujjlenyomat látszik:" = "Jóváhagyásra várakozás. Ellenőrizd, hogy a másik eszközön ez az ujjlenyomat látszik:";
 "KDF paraméterek" = "KDF paraméterek";
 "Keresés a jegyzetekben" = "Keresés a jegyzetekben";
 "Keresés közben a találati sorrend érvényes." = "Keresés közben a találati sorrend érvényes.";
+"Kihagyva: %lld titkosított elem, %lld törölt vagy ütköző jegyzet, %lld hiányzó vagy túl nagy melléklet." = "Kihagyva: %lld titkosított elem, %lld törölt vagy ütköző jegyzet, %lld hiányzó vagy túl nagy melléklet.";
 "Kiválasztás" = "Kiválasztás";
 "Kiválasztás…" = "Kiválasztás…";
 "Kiírva: %@ (titkosítatlan)" = "Kiírva: %@ (titkosítatlan)";
@@ -219,6 +227,7 @@
 "Visszaállítás…" = "Visszaállítás…";
 "Válassz egy jegyzetet, vagy hozz létre újat (⌘N)." = "Válassz egy jegyzetet, vagy hozz létre újat (⌘N).";
 "Válaszd ki a .qnbackup mentésfájlt." = "Válaszd ki a .qnbackup mentésfájlt.";
+"Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját." = "Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját.";
 "Válaszd ki a széf mappáját (új vagy meglévő)." = "Válaszd ki a széf mappáját (új vagy meglévő).";
 "Válaszd ki az üres mappát, ahová a széf visszaáll." = "Válaszd ki az üres mappát, ahová a széf visszaáll.";
 "Z → A" = "Z → A";
@@ -231,6 +240,7 @@
 "az aláírás érvénytelen" = "az aláírás érvénytelen";
 "az összerakott titok ellenőrzőösszege hibás" = "az összerakott titok ellenőrzőösszege hibás";
 "csonka fájl" = "csonka fájl";
+"csonka tar fájl" = "csonka tar fájl";
 "címkék: %@" = "címkék: %@";
 "elgépelés (az ellenőrzőösszeg nem egyezik)" = "elgépelés (az ellenőrzőösszeg nem egyezik)";
 "előbb vizsgáld meg az integritási figyelmeztetéseket" = "előbb vizsgáld meg az integritási figyelmeztetéseket";
@@ -252,9 +262,13 @@
 "mappa: %@" = "mappa: %@";
 "melléklet %lld: %@ (%lld bájt)" = "melléklet %lld: %@ (%lld bájt)";
 "módosítva: %@" = "módosítva: %@";
+"nem Joplin export" = "nem Joplin export";
+"nem tar fájl" = "nem tar fájl";
 "nincs kiválasztva" = "nincs kiválasztva";
 "nincs megadva rész" = "nincs megadva rész";
 "szöveg" = "szöveg";
+"túl nagy elem" = "túl nagy elem";
+"túl sok elem" = "túl sok elem";
 "vannak olvashatatlan fájlok" = "vannak olvashatatlan fájlok";
 "váratlan útvonal: %@" = "váratlan útvonal: %@";
 "Általános" = "Általános";

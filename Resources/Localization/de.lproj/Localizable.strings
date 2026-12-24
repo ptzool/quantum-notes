@@ -43,6 +43,8 @@
 "Az azonosító nem egyértelmű (%lld találat)." = "Die ID ist nicht eindeutig (%lld Treffer).";
 "Az elem nem található." = "Das Element wurde nicht gefunden.";
 "Az előzmények rögzítése ki van kapcsolva (Beállítások › Általános)." = "Die Verlaufsaufzeichnung ist ausgeschaltet (Einstellungen › Allgemein).";
+"Az export titkosítatlan, importálás után érdemes törölni." = "Der Export ist unverschlüsselt; lösche ihn am besten nach dem Import.";
+"Az importálás nem sikerült: %@" = "Import fehlgeschlagen: %@";
 "Az új nyelv az alkalmazás újraindítása után lép érvénybe." = "Die neue Sprache gilt nach einem Neustart der App.";
 "Biztonság" = "Sicherheit";
 "Biztonsági mentés" = "Backup";
@@ -102,6 +104,8 @@
 "Húzz ide egy vagy több fájlt, vagy használd a Hozzáadás gombot." = "Ziehe eine oder mehrere Dateien hierher oder verwende die Schaltfläche „Hinzufügen“.";
 "Idézet" = "Zitat";
 "Ikon és szint…" = "Symbol und Stufe…";
+"Importálás" = "Importieren";
+"Importálás Joplinból…" = "Aus Joplin importieren…";
 "Információ" = "Information";
 "Integritás: %@" = "Integrität: %@";
 "Integritási eltérések" = "Integritätsabweichungen";
@@ -122,11 +126,15 @@
 "Jelszó módosítása" = "Passwort ändern";
 "Jelszó újra" = "Passwort wiederholen";
 "Jelszó: " = "Passwort: ";
+"Joplin import (%@)" = "Joplin-Import (%@)";
+"Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába." = "Joplin-Import abgeschlossen: %lld Notizen, %lld Ordner, %lld Anhänge in „%@“.";
+"Joplinban: Fájl › Exportálás › JEX vagy RAW. A jegyzetek, jegyzetfüzetek, címkék és mellékletek egy új mappába kerülnek, a jegyzetek közti hivatkozások [[…]] hivatkozásokká alakulnak. Az exportfájl titkosítatlan, importálás után érdemes törölni." = "In Joplin: Datei › Alles exportieren › JEX oder RAW. Notizen, Notizbücher, Tags und Anhänge landen in einem neuen Ordner, Links zwischen Notizen werden zu [[…]]-Links. Die Exportdatei ist unverschlüsselt; lösche sie am besten nach dem Import.";
 "Jóváhagyás" = "Genehmigen";
 "Jóváhagyásra várakozás. Ellenőrizd, hogy a másik eszközön ez az ujjlenyomat látszik:" = "Warte auf Genehmigung. Prüfe, ob das andere Gerät diesen Fingerabdruck anzeigt:";
 "KDF paraméterek" = "KDF-Parameter";
 "Keresés a jegyzetekben" = "Notizen durchsuchen";
 "Keresés közben a találati sorrend érvényes." = "Während der Suche gilt die Reihenfolge der Treffer.";
+"Kihagyva: %lld titkosított elem, %lld törölt vagy ütköző jegyzet, %lld hiányzó vagy túl nagy melléklet." = "Übersprungen: %lld verschlüsselte Elemente, %lld gelöschte oder in Konflikt stehende Notizen, %lld fehlende oder zu große Anhänge.";
 "Kiválasztás" = "Auswählen";
 "Kiválasztás…" = "Auswählen…";
 "Kiírva: %@ (titkosítatlan)" = "Geschrieben: %@ (unverschlüsselt)";
@@ -219,6 +227,7 @@
 "Visszaállítás…" = "Wiederherstellen…";
 "Válassz egy jegyzetet, vagy hozz létre újat (⌘N)." = "Wähle eine Notiz aus oder lege eine neue an (⌘N).";
 "Válaszd ki a .qnbackup mentésfájlt." = "Wähle die .qnbackup-Datei aus.";
+"Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját." = "Wähle den Joplin-JEX-Export (.jex) oder den Ordner des RAW-Exports.";
 "Válaszd ki a széf mappáját (új vagy meglévő)." = "Wähle den Tresorordner (neu oder vorhanden).";
 "Válaszd ki az üres mappát, ahová a széf visszaáll." = "Wähle den leeren Ordner, in den der Tresor wiederhergestellt wird.";
 "Z → A" = "Z → A";
@@ -231,6 +240,7 @@
 "az aláírás érvénytelen" = "die Signatur ist ungültig";
 "az összerakott titok ellenőrzőösszege hibás" = "die Prüfsumme des zusammengesetzten Geheimnisses ist falsch";
 "csonka fájl" = "abgeschnittene Datei";
+"csonka tar fájl" = "abgeschnittene tar-Datei";
 "címkék: %@" = "Tags: %@";
 "elgépelés (az ellenőrzőösszeg nem egyezik)" = "Tippfehler (die Prüfsumme stimmt nicht)";
 "előbb vizsgáld meg az integritási figyelmeztetéseket" = "prüfe zuerst die Integritätswarnungen";
@@ -252,9 +262,13 @@
 "mappa: %@" = "Ordner: %@";
 "melléklet %lld: %@ (%lld bájt)" = "Anhang %lld: %@ (%lld Bytes)";
 "módosítva: %@" = "geändert: %@";
+"nem Joplin export" = "kein Joplin-Export";
+"nem tar fájl" = "keine tar-Datei";
 "nincs kiválasztva" = "nicht ausgewählt";
 "nincs megadva rész" = "kein Teil angegeben";
 "szöveg" = "Text";
+"túl nagy elem" = "Element zu groß";
+"túl sok elem" = "zu viele Elemente";
 "vannak olvashatatlan fájlok" = "es gibt nicht lesbare Dateien";
 "váratlan útvonal: %@" = "unerwarteter Pfad: %@";
 "Általános" = "Allgemein";

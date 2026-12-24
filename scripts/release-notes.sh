@@ -24,7 +24,8 @@ section "Fixes" '^fix(\(|:|!)'
 section "Performance" '^perf(\(|:|!)'
 section "Security" '^(sec|security)(\(|:|!)'
 section "Documentation" '^docs(\(|:|!)'
-OTHER="$(git log --no-merges --format='%s' "$RANGE" | grep -vE '^(feat|fix|perf|sec|security|docs)(\(|:|!)' | sed 's/^/- /' || true)"
+section "Build and CI" '^(ci|build)(\(|:|!)'
+OTHER="$(git log --no-merges --format='%s' "$RANGE" | grep -vE '^(feat|fix|perf|sec|security|docs|ci|build)(\(|:|!)' | sed 's/^/- /' || true)"
 [[ -n "$OTHER" ]] && printf '### Other\n\n%s\n\n' "$OTHER"
 
 cat <<MD

@@ -4,6 +4,8 @@ import SwiftUI
 /// Caches revision deltas so typing in the editor does not recompute every diff on each keystroke.
 @MainActor
 final class DeltaCache: ObservableObject {
+    func clear() { store.removeAll() }
+
     private var store: [String: RevisionDelta] = [:]
 
     func delta(of revision: NoteRevision, after previous: NoteRevision?) -> RevisionDelta {
@@ -19,7 +21,7 @@ final class DeltaCache: ObservableObject {
 /// Right-hand panel listing when and how a note changed.
 struct HistoryPanel: View {
     @EnvironmentObject private var app: AppState
-    @StateObject private var cache = DeltaCache()
+    private var cache: DeltaCache { app.deltaCache }
     let noteID: UUID
     @LocalState private var expanded: UUID?
 

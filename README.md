@@ -27,7 +27,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 103 tests.
+A working first version for daily use (0.x). The Core layer is covered by 106 tests.
 
 ### Writing
 

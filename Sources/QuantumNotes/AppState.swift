@@ -19,8 +19,12 @@ final class AppState: ObservableObject {
     enum Phase { case setup, locked, needsClientKey, unlocked }
 
     @Published var phase: Phase = .setup
-    @Published var notes: [UUID: Note] = [:]
-    @Published var folders: [UUID: Folder] = [:]
+    @Published var notes: [UUID: Note] = [:] {
+        didSet { contentVersion &+= 1 }
+    }
+    @Published var folders: [UUID: Folder] = [:] {
+        didSet { contentVersion &+= 1 }
+    }
     @Published var selection: SidebarSelection = .all
     @Published var selectedNoteID: UUID?
     @Published var searchText = ""
@@ -123,6 +127,14 @@ final class AppState: ObservableObject {
     private var vault: Vault?
     private var header: VaultHeader?
     private var index = SearchIndex()
+    /// Links between live notes, updated per note so resolving and backlinks stay O(1).
+    private var linkIndex = NoteLinkIndex()
+    /// Bumped on every change to `notes` or `folders`; derived values are cached per version.
+    private var contentVersion = 0
+    private let derived = DerivedCache()
+    private var visibleCache: (key: String, notes: [Note])?
+    /// History diffs, kept across note switches. Memory only, cleared on lock.
+    let deltaCache = DeltaCache()
     private var pendingSaves: [UUID: Task<Void, Never>] = [:]
     private var backgroundTasks: [Task<Void, Never>] = []
     private var activityMonitor: Any?
@@ -196,6 +208,10 @@ final class AppState: ObservableObject {
         notes = [:]
         folders = [:]
         index = SearchIndex()
+        linkIndex = NoteLinkIndex()
+        derived.clear()
+        visibleCache = nil
+        deltaCache.clear()
         selectedNoteID = nil
         searchText = ""
         pendingDevices = []
@@ -611,8 +627,7 @@ final class AppState: ObservableObject {
         if case .tag(let tag) = selection { note.tags = [tag] }
         do {
             try vault.save(note)
-            notes[note.id] = note
-            index.upsert(note)
+            store(note)
             selectedNoteID = note.id
             return note.id
         } catch {
@@ -625,8 +640,7 @@ final class AppState: ObservableObject {
         guard var note = notes[id] else { return }
         mutate(&note)
         note.modifiedAt = Date()
-        notes[id] = note
-        index.upsert(note)
+        store(note)
         pendingSaves[id]?.cancel()
         pendingSaves[id] = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
@@ -664,15 +678,38 @@ final class AppState: ObservableObject {
     // MARK: - Trash
 
     /// Notes that are not in the trash.
-    var liveNotes: [Note] { notes.values.filter { !$0.isTrashed } }
-    var trashCount: Int { notes.values.count(where: \.isTrashed) }
+    var liveNotes: [Note] {
+        derived.value("live", version: contentVersion) { notes.values.filter { !$0.isTrashed } }
+    }
+
+    var trashCount: Int {
+        derived.value("trashCount", version: contentVersion) { notes.values.count(where: \.isTrashed) }
+    }
+
+    /// Title keys of live notes, for colouring `[[links]]` that resolve.
+    var linkTitleKeys: Set<String> { linkIndex.titleKeys }
+
+    func isKnownLinkTarget(_ target: String) -> Bool { linkIndex.resolve(target) != nil }
+
+    /// The single place that changes a note in memory, so every index stays in step.
+    private func store(_ note: Note) {
+        notes[note.id] = note
+        index.upsert(note)
+        linkIndex.upsert(note)
+    }
+
+    private func forget(_ id: UUID) {
+        notes[id] = nil
+        index.remove(id)
+        linkIndex.remove(id)
+    }
 
     /// Moves the note to the trash. It can be restored until it is deleted permanently or expires.
     func moveToTrash(_ id: UUID) {
         guard let vault, notes[id] != nil else { return }
         flushPendingSave(id)
         do {
-            notes[id] = try vault.moveToTrash(id)
+            store(try vault.moveToTrash(id))
             if selectedNoteID == id, selection != .trash { selectedNoteID = nil }
         } catch {
             fail(error)
@@ -682,7 +719,7 @@ final class AppState: ObservableObject {
     func restoreFromTrash(_ id: UUID) {
         guard let vault else { return }
         do {
-            notes[id] = try vault.restoreFromTrash(id)
+            store(try vault.restoreFromTrash(id))
             if selectedNoteID == id { selectedNoteID = nil }
         } catch {
             fail(error)
@@ -695,8 +732,7 @@ final class AppState: ObservableObject {
         pendingSaves[id] = nil
         do {
             try vault?.deleteNote(id)
-            notes[id] = nil
-            index.remove(id)
+            forget(id)
             if selectedNoteID == id { selectedNoteID = nil }
         } catch {
             fail(error)
@@ -755,7 +791,7 @@ final class AppState: ObservableObject {
 
     /// Opens the note a `[[link]]` points at, creating it (next to the current note) when it does not exist yet.
     func openLink(_ target: String) {
-        if let note = NoteLinks.resolve(target, in: liveNotes) {
+        if let note = linkIndex.resolve(target).flatMap({ notes[$0] }) {
             openNote(note.id)
             return
         }
@@ -767,7 +803,7 @@ final class AppState: ObservableObject {
 
     func backlinks(for id: UUID) -> [Note] {
         guard let note = notes[id] else { return [] }
-        return NoteLinks.backlinks(to: note, in: liveNotes)
+        return linkIndex.backlinks(to: note.id).compactMap { notes[$0] }.sorted { $0.modifiedAt > $1.modifiedAt }
     }
 
     /// Replaces the note's content with an earlier revision. The current state stays in the history.
@@ -777,8 +813,7 @@ final class AppState: ObservableObject {
         persist(id)
         do {
             let restored = try vault.restoreRevision(revision.id, in: id)
-            notes[id] = restored
-            index.upsert(restored)
+            store(restored)
         } catch {
             fail(error)
         }
@@ -882,6 +917,10 @@ final class AppState: ObservableObject {
     /// Number of notes per folder, including notes in its subfolders (the same set the list shows
     /// when the folder is selected). Notes whose folder no longer exists are not counted.
     var folderNoteCounts: [UUID: Int] {
+        derived.value("folderCounts", version: contentVersion) { computeFolderNoteCounts() }
+    }
+
+    private func computeFolderNoteCounts() -> [UUID: Int] {
         var direct: [UUID: Int] = [:]
         for note in liveNotes {
             if let folderID = note.folderID, folders[folderID] != nil { direct[folderID, default: 0] += 1 }
@@ -898,7 +937,9 @@ final class AppState: ObservableObject {
         return totals
     }
 
-    var unfiledNoteCount: Int { liveNotes.count { $0.folderID == nil } }
+    var unfiledNoteCount: Int {
+        derived.value("unfiled", version: contentVersion) { liveNotes.count { $0.folderID == nil } }
+    }
 
     /// Display rows without the contents of collapsed folders.
     var visibleFolderRows: [(folder: Folder, depth: Int, hasChildren: Bool)] {
@@ -946,6 +987,10 @@ final class AppState: ObservableObject {
 
     /// Folders in depth-first display order with their nesting depth.
     var folderRows: [(folder: Folder, depth: Int)] {
+        derived.value("folderRows", version: contentVersion) { computeFolderRows() }
+    }
+
+    private func computeFolderRows() -> [(folder: Folder, depth: Int)] {
         func rows(parent: UUID?, depth: Int) -> [(Folder, Int)] {
             folders.values.filter { $0.parentID == parent }
                 .sorted {
@@ -959,12 +1004,26 @@ final class AppState: ObservableObject {
     }
 
     var tagCounts: [(tag: String, count: Int)] {
+        derived.value("tagCounts", version: contentVersion) { computeTagCounts() }
+    }
+
+    private func computeTagCounts() -> [(tag: String, count: Int)] {
         Dictionary(grouping: liveNotes.flatMap(\.tags), by: { $0 })
             .map { (tag: $0.key, count: $0.value.count) }
             .sorted { $0.tag < $1.tag }
     }
 
+    /// The note list for the current sidebar selection, search and sort. Several views read it
+    /// per render, so it is computed once per change of its inputs.
     var visibleNotes: [Note] {
+        let key = "\(contentVersion)|\(selection)|\(sortKey.rawValue)|\(sortAscending)|" + searchText
+        if let cached = visibleCache, cached.key == key { return cached.notes }
+        let fresh = computeVisibleNotes()
+        visibleCache = (key, fresh)
+        return fresh
+    }
+
+    private func computeVisibleNotes() -> [Note] {
         var tag: String?
         var folderIDs: Set<UUID>?
         var allowed = Set(liveNotes.map(\.id))
@@ -1088,9 +1147,18 @@ final class AppState: ObservableObject {
         for id in pendingSaves.keys {
             if let local = notes[id] { merged[id] = local }
         }
+        // Update the indexes only for notes that changed (a sync usually touches a few notes).
+        let previous = notes
+        for (id, note) in merged where previous[id] != note {
+            index.upsert(note)
+            linkIndex.upsert(note)
+        }
+        for id in previous.keys where merged[id] == nil {
+            index.remove(id)
+            linkIndex.remove(id)
+        }
         notes = merged
         folders = vault.folders
-        index = SearchIndex(notes: merged.values)
         unreadableCount = vault.unreadableFiles.count
         integrityIssues = vault.integrityIssues
         pendingDevices = vault.pendingDevices()
@@ -1168,5 +1236,29 @@ final class AppState: ObservableObject {
     private func fail(_ error: Error) {
         if let vaultError = error as? VaultError, vaultError == .cancelled { return }
         errorMessage = error.localizedDescription
+    }
+}
+
+/// Values derived from notes and folders, recomputed only after they change.
+/// Memory only, like the notes themselves; cleared on lock.
+@MainActor
+final class DerivedCache {
+    private var version = -1
+    private var values: [String: Any] = [:]
+
+    func value<T>(_ name: String, version: Int, _ make: () -> T) -> T {
+        if version != self.version {
+            values.removeAll()
+            self.version = version
+        }
+        if let cached = values[name] as? T { return cached }
+        let fresh = make()
+        values[name] = fresh
+        return fresh
+    }
+
+    func clear() {
+        values.removeAll()
+        version = -1
     }
 }

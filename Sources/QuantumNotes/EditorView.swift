@@ -205,7 +205,7 @@ struct NoteEditorView: View {
         Group {
             if showPreview || note.isTrashed {
                 ScrollView {
-                    MarkdownPreview(text: Linkify.markdown(note.body, notes: app.liveNotes), image: { app.inlineImage($0, in: noteID) })
+                    MarkdownPreview(text: Linkify.markdown(note.body, isKnown: app.isKnownLinkTarget), image: { app.inlineImage($0, in: noteID) })
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 28).padding(.vertical, 12)
                 }
@@ -217,7 +217,7 @@ struct NoteEditorView: View {
             } else {
                 MarkdownEditor(
                     text: binding(\.body), controller: controller,
-                    knownTitles: Set(app.liveNotes.map { MarkdownStyle.titleKey($0.title) }),
+                    knownTitles: app.linkTitleKeys,
                     onOpenLink: { app.openLink($0) },
                     onImages: { app.addInlineImages($0, to: noteID) },
                     onFiles: { app.addDroppedFiles($0, to: noteID) }
@@ -307,10 +307,10 @@ struct NoteEditorView: View {
 
 /// Turns `[[Cím]]` into Markdown links with a private URL scheme the preview and editor understand.
 enum Linkify {
-    static func markdown(_ text: String, notes: [Note]) -> String {
+    static func markdown(_ text: String, isKnown: (String) -> Bool) -> String {
         var result = text as NSString
         for link in NoteLinks.parse(text).reversed() {
-            let known = NoteLinks.resolve(link.target, in: notes) != nil
+            let known = isKnown(link.target)
             let label = link.label.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
             let encoded = link.target.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
             let markdown = "[\(known ? "" : "＋ ")\(label)](\(MarkdownStyle.linkScheme)://open?target=\(encoded))"

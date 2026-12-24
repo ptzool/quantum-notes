@@ -287,7 +287,7 @@ private struct NoteRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(note.displayTitle).font(.headline).lineLimit(1)
-            Text(note.body.isEmpty ? L10n.tr("Üres jegyzet") : note.body.replacingOccurrences(of: "\n", with: " "))
+            Text(note.body.isEmpty ? L10n.tr("Üres jegyzet") : String(note.body.prefix(240)).replacingOccurrences(of: "\n", with: " "))
                 .font(.callout).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 6) {
                 if let deletedAt = note.deletedAt {

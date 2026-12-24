@@ -295,11 +295,8 @@ enum MarkdownStyle {
         }
     }
 
-    /// Key used to compare link targets with note titles.
-    static func titleKey(_ title: String) -> String {
-        title.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-    }
+    /// Key used to compare link targets with note titles (same as `NoteLinkIndex`).
+    static func titleKey(_ title: String) -> String { NoteLinkIndex.key(title) }
 
     private static func fencedCodeRanges(in text: String) -> [NSRange] {
         var ranges: [NSRange] = []

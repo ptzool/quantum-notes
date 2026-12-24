@@ -25,17 +25,17 @@ public enum NoteLinks {
     /// The note a link points at: case- and accent-insensitive title match, newest first on ties.
     public static func resolve<S: Sequence>(_ target: String, in notes: S) -> Note? where S.Element == Note {
         let wanted = fold(target)
-        return notes.filter { fold($0.title) == wanted }.max { $0.modifiedAt < $1.modifiedAt }
+        return notes.filter { fold($0.title) == wanted }.max { lhs, rhs in
+            lhs.modifiedAt != rhs.modifiedAt ? lhs.modifiedAt < rhs.modifiedAt : lhs.id.uuidString > rhs.id.uuidString
+        }
     }
 
-    /// Notes whose body links to `note`, excluding the note itself.
+    /// Notes whose body links to `note`, excluding the note itself. Trashed notes are ignored.
+    /// Builds a `NoteLinkIndex` (O(notes)); keep one around instead when calling this repeatedly.
     public static func backlinks<S: Sequence>(to note: Note, in notes: S) -> [Note] where S.Element == Note {
         let all = Array(notes)
-        guard !note.title.isEmpty else { return [] }
-        return all.filter { other in
-            other.id != note.id && parse(other.body).contains { resolve($0.target, in: all)?.id == note.id }
-        }
-        .sorted { $0.modifiedAt > $1.modifiedAt }
+        let ids = NoteLinkIndex(notes: all).backlinks(to: note.id)
+        return all.filter { ids.contains($0.id) }.sorted { $0.modifiedAt > $1.modifiedAt }
     }
 
     private static func fold(_ text: String) -> String {

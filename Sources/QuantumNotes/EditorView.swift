@@ -11,6 +11,7 @@ struct NoteEditorView: View {
     @LocalState private var newTag = ""
     @LocalState private var importing = false
     @LocalState private var importingImages = false
+    @LocalState private var confirmingPermanentDelete = false
     @LocalState private var pickingLink = false
     @LocalState private var linkSearch = ""
     @LocalState private var dropTargeted = false
@@ -18,10 +19,13 @@ struct NoteEditorView: View {
     var body: some View {
         if let note = app.notes[noteID] {
             VStack(alignment: .leading, spacing: 0) {
+                if note.isTrashed { trashBanner(note) }
                 header(note)
-                if !showPreview { formatBar }
+                    .disabled(note.isTrashed)
+                if !showPreview, !note.isTrashed { formatBar }
                 content(note)
                 footer(note)
+                    .disabled(note.isTrashed)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(.background)
@@ -48,6 +52,26 @@ struct NoteEditorView: View {
     }
 
     // MARK: - Header
+
+    /// A trashed note is read-only; it can be restored or deleted permanently from here.
+    private func trashBanner(_ note: Note) -> some View {
+        HStack {
+            Label(L10n.tr("Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza.",
+                          (note.deletedAt ?? Date()).formatted(.dateTime.year().month().day().hour().minute())),
+                  systemImage: "trash")
+            Spacer()
+            Button("Visszaállítás") { app.restoreFromTrash(noteID) }
+            Button("Végleges törlés…", role: .destructive) { confirmingPermanentDelete = true }
+        }
+        .font(.callout)
+        .padding(.horizontal, 28).padding(.vertical, 8)
+        .background(.orange.opacity(0.15))
+        .confirmationDialog("Biztosan véglegesen törlöd a jegyzetet?", isPresented: $confirmingPermanentDelete) {
+            Button("Végleges törlés", role: .destructive) { app.deleteNotePermanently(noteID) }
+        } message: {
+            Text(L10n.tr("„%@” és a mellékletei véglegesen törlődnek.", note.displayTitle))
+        }
+    }
 
     private func header(_ note: Note) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -148,7 +172,7 @@ struct NoteEditorView: View {
     private var linkPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Jegyzet keresése…", text: $linkSearch).textFieldStyle(.roundedBorder)
-            let matches = app.notes.values
+            let matches = app.liveNotes
                 .filter { $0.id != noteID && !$0.title.isEmpty && (linkSearch.isEmpty || $0.title.localizedCaseInsensitiveContains(linkSearch)) }
                 .sorted { $0.modifiedAt > $1.modifiedAt }
             if matches.isEmpty {
@@ -179,9 +203,9 @@ struct NoteEditorView: View {
 
     @ViewBuilder private func content(_ note: Note) -> some View {
         Group {
-            if showPreview {
+            if showPreview || note.isTrashed {
                 ScrollView {
-                    MarkdownPreview(text: Linkify.markdown(note.body, notes: app.notes.values), image: { app.inlineImage($0, in: noteID) })
+                    MarkdownPreview(text: Linkify.markdown(note.body, notes: app.liveNotes), image: { app.inlineImage($0, in: noteID) })
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 28).padding(.vertical, 12)
                 }
@@ -193,7 +217,7 @@ struct NoteEditorView: View {
             } else {
                 MarkdownEditor(
                     text: binding(\.body), controller: controller,
-                    knownTitles: Set(app.notes.values.map { MarkdownStyle.titleKey($0.title) }),
+                    knownTitles: Set(app.liveNotes.map { MarkdownStyle.titleKey($0.title) }),
                     onOpenLink: { app.openLink($0) },
                     onImages: { app.addInlineImages($0, to: noteID) },
                     onFiles: { app.addDroppedFiles($0, to: noteID) }
@@ -283,7 +307,7 @@ struct NoteEditorView: View {
 
 /// Turns `[[Cím]]` into Markdown links with a private URL scheme the preview and editor understand.
 enum Linkify {
-    static func markdown(_ text: String, notes: Dictionary<UUID, Note>.Values) -> String {
+    static func markdown(_ text: String, notes: [Note]) -> String {
         var result = text as NSString
         for link in NoteLinks.parse(text).reversed() {
             let known = NoteLinks.resolve(link.target, in: notes) != nil

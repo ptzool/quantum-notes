@@ -27,7 +27,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 99 tests.
+A working first version for daily use (0.x). The Core layer is covered by 103 tests.
 
 ### Writing
 
@@ -37,6 +37,7 @@ A working first version for daily use (0.x). The Core layer is covered by 99 tes
 - Tags, filtering by tag, deleting a tag from all notes
 - **Note links** as `[[Note title]]` and `[[Note title|label]]`: click to jump, create the target if missing, backlinks, a back button
 - **History**: a side panel with every change (when, how many lines, line-by-line diff), restore behind a confirmation, "copy to a new note"
+- **Trash**: deleted notes can be restored; emptied by hand or automatically after 7, 30 or 90 days
 - **Multiple attachments** per note, also by drag and drop
 - **Inline images**: paste (⌘V), drop or insert an image and it shows in the preview, decrypted in memory only
 - Sorting by modified date, created date or title, and **manual order by drag and drop**
@@ -71,7 +72,7 @@ The detailed numbered task list is in [`.kiro/specs/quantum-notes/tasks.md`](.ki
 | **0.2 Protection** | Rollback protection, memory and screen protection, key rotation, Shamir | done |
 | **0.3 Usability** | Subfolders, folder style, history, links, editor, sorting, automatic backup, icon | done |
 | **0.4 Hardening** | Argon2id instead of PBKDF2 (versioned, migrated on password change), local delay after wrong passwords, FileVault check, stricter backup origin check | next |
-| **0.5 Data handling** | Trash with restore, merge or conflict copies when two devices edit at once, import from Obsidian folders, in-memory attachment preview | planned |
+| **0.5 Data handling** | Trash with restore (done), merge or conflict copies when two devices edit at once, import from Obsidian folders, in-memory attachment preview | planned |
 | **0.6 Hardware and distribution** | Developer signing, App Sandbox, hardened runtime, Secure Enclave (KEM key, client key wrapping), notarization | planned, needs an Apple Developer certificate |
 | **0.65 Open source** | Localization (English, German, Hungarian: done), choose a license, contributing guide, CI (`swift test`) | in progress |
 | **0.7 Quality** | Testable `AppState` layer, `qn` integration tests, Keychain/Touch ID tests in a signed build, fuzzing of file readers, larger padding blocks | planned |
@@ -85,6 +86,7 @@ Not planned: a sync server, cloud accounts, or real quantum key distribution (QK
 - **Sorting:** the toolbar menu with the up-down arrows picks the key and direction. For manual order, drag a note to another position in the list, which switches the list to "Manual". While searching, the match order applies.
 - **Links:** `[[Note title]]` or `[[Note title|label]]`. Click in the editor or the preview to jump. An orange link points to a note that does not exist yet and creates it on click. The top-left arrow goes back. Matching ignores case and accents.
 - **History:** the toolbar clock button opens a side panel with the note's changes. Saves within 5 minutes fold into one version, at most 60 versions are kept. Restoring asks for confirmation and keeps the replaced state as its own version. Recording can be turned off in Settings › General.
+- **Trash:** deleting a note (context menu, ⌫, or dragging it onto Trash) moves it to the trash with its attachments and history. A trashed note is read-only; restore it or delete it permanently from the context menu or the banner. "Empty trash…" deletes everything in it. Settings › General sets automatic emptying (7, 30 or 90 days, or never; default 30). The trash state syncs with the note, so other devices see it too. `qn` ignores trashed notes.
 - **Tags:** right-click a tag and choose delete to remove it from all notes.
 - **Automatic backup:** Settings › Backup. It writes timestamped `QuantumNotes-YYYYMMDD-HHMMSS.qnbackup` files (every 15 minutes, hourly, every 6 hours or daily), only when something changed, and also on lock. Older automatic backups beyond the chosen count are removed, other files are never touched. It runs only while the vault is unlocked.
 - **Images:** paste a screenshot or copied image with ⌘V, drop an image file into the editor, or use the photo button. The image is stored as an encrypted attachment and the text gets `![name](attachment:<id>)`, which the preview renders. Images are decoded in memory and never written to disk in plaintext. `qn export` rewrites these references to the exported files.

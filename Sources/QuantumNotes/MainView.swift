@@ -135,11 +135,13 @@ private struct SidebarView: View {
         List(selection: $app.selection) {
             Section("Jegyzetek") {
                 Label("Összes", systemImage: "tray.full")
-                    .badge(app.notes.count)
+                    .badge(app.liveNotes.count)
                     .tag(SidebarSelection.all)
                 Label("Mappa nélkül", systemImage: "tray")
                     .badge(app.unfiledNoteCount)
                     .tag(SidebarSelection.unfiled)
+                TrashRow()
+                    .tag(SidebarSelection.trash)
             }
             Section {
                 let counts = app.folderNoteCounts
@@ -249,6 +251,33 @@ private struct FolderRow: View {
     }
 }
 
+/// Sidebar entry for the trash. Notes dropped on it are moved to the trash.
+private struct TrashRow: View {
+    @EnvironmentObject private var app: AppState
+    @LocalState private var dropTargeted = false
+    @LocalState private var confirmingEmpty = false
+
+    var body: some View {
+        Label("Kuka", systemImage: app.trashCount > 0 ? "trash.fill" : "trash")
+            .badge(app.trashCount)
+            .background(dropTargeted ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 4))
+            .dropDestination(for: String.self) { items, _ in
+                let ids = items.compactMap(UUID.init(uuidString:)).filter { app.notes[$0]?.isTrashed == false }
+                ids.forEach(app.moveToTrash)
+                return !ids.isEmpty
+            } isTargeted: { dropTargeted = $0 }
+            .contextMenu {
+                Button("Kuka ürítése…", role: .destructive) { confirmingEmpty = true }
+                    .disabled(app.trashCount == 0)
+            }
+            .confirmationDialog("Kiüríted a kukát?", isPresented: $confirmingEmpty) {
+                Button("Kuka ürítése", role: .destructive) { app.emptyTrash() }
+            } message: {
+                Text(L10n.tr("%lld jegyzet és a mellékleteik véglegesen törlődnek.", app.trashCount))
+            }
+    }
+}
+
 private struct NoteRowView: View {
     @EnvironmentObject private var app: AppState
     let note: Note
@@ -261,7 +290,11 @@ private struct NoteRowView: View {
             Text(note.body.isEmpty ? L10n.tr("Üres jegyzet") : note.body.replacingOccurrences(of: "\n", with: " "))
                 .font(.callout).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 6) {
-                Text(note.modifiedAt, format: .dateTime.year().month().day().hour().minute())
+                if let deletedAt = note.deletedAt {
+                    Label(L10n.tr("Törölve: %@", deletedAt.formatted(.dateTime.year().month().day().hour().minute())), systemImage: "trash")
+                } else {
+                    Text(note.modifiedAt, format: .dateTime.year().month().day().hour().minute())
+                }
                 if !note.attachments.isEmpty { Image(systemName: "paperclip") }
                 ForEach(note.tags.prefix(3), id: \.self) { Text("#\($0)") }
             }
@@ -274,18 +307,25 @@ private struct NoteRowView: View {
         }
         .draggable(note.id.uuidString)
         .dropDestination(for: String.self) { items, _ in
-            guard let id = items.compactMap(UUID.init(uuidString:)).first(where: { app.notes[$0] != nil }) else { return false }
+            guard !note.isTrashed,
+                  let id = items.compactMap(UUID.init(uuidString:)).first(where: { app.notes[$0] != nil }) else { return false }
             app.reorderNote(id, to: note.id)
             return true
         } isTargeted: { dropTargeted = $0 }
         .contextMenu {
-            Menu("Áthelyezés") {
-                Button("Mappa nélkül") { app.moveNote(note.id, to: nil) }
-                ForEach(app.folderRows, id: \.folder.id) { row in
-                    Button(row.folder.name) { app.moveNote(note.id, to: row.folder.id) }
+            if note.isTrashed {
+                Button("Visszaállítás") { app.restoreFromTrash(note.id) }
+                Divider()
+                Button("Végleges törlés…", role: .destructive) { requestDelete() }
+            } else {
+                Menu("Áthelyezés") {
+                    Button("Mappa nélkül") { app.moveNote(note.id, to: nil) }
+                    ForEach(app.folderRows, id: \.folder.id) { row in
+                        Button(row.folder.name) { app.moveNote(note.id, to: row.folder.id) }
+                    }
                 }
+                Button("Áthelyezés a kukába", role: .destructive) { app.moveToTrash(note.id) }
             }
-            Button("Törlés…", role: .destructive) { requestDelete() }
         }
     }
 }
@@ -293,9 +333,22 @@ private struct NoteRowView: View {
 private struct NoteListView: View {
     @EnvironmentObject private var app: AppState
     @LocalState private var noteToDelete: Note?
+    @LocalState private var confirmingEmpty = false
 
     var body: some View {
         List(selection: $app.selectedNoteID) {
+            if app.selection == .trash, !app.visibleNotes.isEmpty {
+                HStack {
+                    Text(app.trashRetentionDays > 0
+                         ? L10n.tr("A kukában lévő jegyzetek %lld nap után véglegesen törlődnek.", app.trashRetentionDays)
+                         : L10n.tr("A kukában lévő jegyzetek az ürítésig megmaradnak."))
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Kuka ürítése…", role: .destructive) { confirmingEmpty = true }
+                        .controlSize(.small)
+                }
+                .selectionDisabled()
+            }
             ForEach(app.visibleNotes) { note in
                 NoteRowView(note: note) { noteToDelete = note }
                     .tag(note.id)
@@ -303,13 +356,26 @@ private struct NoteListView: View {
         }
         .overlay {
             if app.visibleNotes.isEmpty {
-                ContentUnavailableView(app.searchText.isEmpty ? L10n.tr("Nincs jegyzet") : L10n.tr("Nincs találat"), systemImage: app.searchText.isEmpty ? "note.text" : "magnifyingglass")
+                if app.selection == .trash, app.searchText.isEmpty {
+                    ContentUnavailableView(L10n.tr("A kuka üres"), systemImage: "trash")
+                } else {
+                    ContentUnavailableView(app.searchText.isEmpty ? L10n.tr("Nincs jegyzet") : L10n.tr("Nincs találat"), systemImage: app.searchText.isEmpty ? "note.text" : "magnifyingglass")
+                }
             }
         }
-        .confirmationDialog("Biztosan törlöd a jegyzetet?", isPresented: Binding(get: { noteToDelete != nil }, set: { if !$0 { noteToDelete = nil } }), presenting: noteToDelete) { note in
-            Button("Törlés", role: .destructive) { app.deleteNote(note.id) }
+        .confirmationDialog("Biztosan véglegesen törlöd a jegyzetet?", isPresented: Binding(get: { noteToDelete != nil }, set: { if !$0 { noteToDelete = nil } }), presenting: noteToDelete) { note in
+            Button("Végleges törlés", role: .destructive) { app.deleteNotePermanently(note.id) }
         } message: { note in
             Text(L10n.tr("„%@” és a mellékletei véglegesen törlődnek.", note.displayTitle))
+        }
+        .confirmationDialog("Kiüríted a kukát?", isPresented: $confirmingEmpty) {
+            Button("Kuka ürítése", role: .destructive) { app.emptyTrash() }
+        } message: {
+            Text(L10n.tr("%lld jegyzet és a mellékleteik véglegesen törlődnek.", app.trashCount))
+        }
+        .onDeleteCommand {
+            guard let id = app.selectedNoteID, let note = app.notes[id] else { return }
+            if note.isTrashed { noteToDelete = note } else { app.moveToTrash(id) }
         }
     }
 }

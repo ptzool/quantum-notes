@@ -25,9 +25,13 @@ public struct Note: Codable, Hashable, Identifiable, Sendable {
     public var revisions: [NoteRevision]
     /// Position in the manual order (smaller is higher). nil until the user first arranges notes.
     public var manualOrder: Double?
+    /// Set while the note is in the trash; nil for live notes.
+    public var deletedAt: Date?
+
+    public var isTrashed: Bool { deletedAt != nil }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, body, folderID, tags, attachments, createdAt, modifiedAt, revisions, manualOrder
+        case id, title, body, folderID, tags, attachments, createdAt, modifiedAt, revisions, manualOrder, deletedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -42,6 +46,7 @@ public struct Note: Codable, Hashable, Identifiable, Sendable {
         modifiedAt = try c.decode(Date.self, forKey: .modifiedAt)
         revisions = try c.decodeIfPresent([NoteRevision].self, forKey: .revisions) ?? []
         manualOrder = try c.decodeIfPresent(Double.self, forKey: .manualOrder)
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 
     public init(

@@ -6,6 +6,8 @@
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld jegyzet ebben a mappában és az almappáiban";
 "%lld jegyzet exportálva: %@" = "%lld jegyzet exportálva: %@";
+"%lld jegyzet és a mellékleteik véglegesen törlődnek." = "%lld jegyzet és a mellékleteik véglegesen törlődnek.";
+"%lld nap után" = "%lld nap után";
 "%lld perc inaktivitás után" = "%lld perc inaktivitás után";
 "%lld szó" = "%lld szó";
 "%lld verzió" = "%lld verzió";
@@ -20,6 +22,9 @@
 "A jegyzet előzményeinek megjelenítése oldalt" = "A jegyzet előzményeinek megjelenítése oldalt";
 "A jelszó legalább %lld karakter legyen." = "A jelszó legalább %lld karakter legyen.";
 "A jelszó megváltozott." = "A jelszó megváltozott.";
+"A kuka üres" = "A kuka üres";
+"A kukában lévő jegyzetek %lld nap után véglegesen törlődnek." = "A kukában lévő jegyzetek %lld nap után véglegesen törlődnek.";
+"A kukában lévő jegyzetek az ürítésig megmaradnak." = "A kukában lévő jegyzetek az ürítésig megmaradnak.";
 "A kulcsforgatás nem indítható: %@" = "A kulcsforgatás nem indítható: %@";
 "A kép nem található" = "A kép nem található";
 "A kép nem található: %@" = "A kép nem található: %@";
@@ -52,7 +57,7 @@
 "Biztonság" = "Biztonság";
 "Biztonsági mentés" = "Biztonsági mentés";
 "Biztonságos: új jegyzet készül ebből a verzióból, ez a jegyzet nem változik." = "Biztonságos: új jegyzet készül ebből a verzióból, ez a jegyzet nem változik.";
-"Biztosan törlöd a jegyzetet?" = "Biztosan törlöd a jegyzetet?";
+"Biztosan véglegesen törlöd a jegyzetet?" = "Biztosan véglegesen törlöd a jegyzetet?";
 "Csak akkor hagyd jóvá, ha az új eszközön ugyanez az ujjlenyomat látszik." = "Csak akkor hagyd jóvá, ha az új eszközön ugyanez az ujjlenyomat látszik.";
 "Csak feloldott széfnél fut, és csak ha volt változás az utolsó mentés óta. Zároláskor is készül egy mentés, ha maradt mentetlen változás. A régi automatikus mentések törlődnek a megadott darabszám fölött, a mappa más fájljaihoz nem nyúl. A mentések titkosítottak, külső meghajtón vagy szinkronmappában is tárolhatók." = "Csak feloldott széfnél fut, és csak ha volt változás az utolsó mentés óta. Zároláskor is készül egy mentés, ha maradt mentetlen változás. A régi automatikus mentések törlődnek a megadott darabszám fölött, a mappa más fájljaihoz nem nyúl. A mentések titkosítottak, külső meghajtón vagy szinkronmappában is tárolhatók.";
 "Csere indítása" = "Csere indítása";
@@ -73,6 +78,7 @@
 "Eszköz jóváhagyásának kérése (ML-KEM)" = "Eszköz jóváhagyásának kérése (ML-KEM)";
 "Eszköz-regisztráció sikertelen: %@" = "Eszköz-regisztráció sikertelen: %@";
 "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani." = "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani.";
+"Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza." = "Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza.";
 "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről." = "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről.";
 "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@" = "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@";
 "Feloldás" = "Feloldás";
@@ -141,8 +147,13 @@
 "Kiválasztás" = "Kiválasztás";
 "Kiválasztás…" = "Kiválasztás…";
 "Kiírva: %@ (titkosítatlan)" = "Kiírva: %@ (titkosítatlan)";
+"Kiüríted a kukát?" = "Kiüríted a kukát?";
 "Kliens kulcs cseréje" = "Kliens kulcs cseréje";
 "Kliens kulcs cseréje (eszközök újrapárosítása)…" = "Kliens kulcs cseréje (eszközök újrapárosítása)…";
+"Kuka" = "Kuka";
+"Kuka automatikus ürítése" = "Kuka automatikus ürítése";
+"Kuka ürítése" = "Kuka ürítése";
+"Kuka ürítése…" = "Kuka ürítése…";
 "Kulcs megjelenítése" = "Kulcs megjelenítése";
 "Kulcs mentése" = "Kulcs mentése";
 "Kulcsok forgatása" = "Kulcsok forgatása";
@@ -205,6 +216,7 @@
 "Régebbi elöl" = "Régebbi elöl";
 "Régebbi verzióra visszaállított fájl: %@" = "Régebbi verzióra visszaállított fájl: %@";
 "Részletek…" = "Részletek…";
+"Soha" = "Soha";
 "Szerkesztés / előnézet" = "Szerkesztés / előnézet";
 "Szinkronhoz helyezd a széf mappát iCloud Drive-ba vagy más szinkronmappába. Mellette a kliens kulcs eszközönként külön marad, a szinkronmappában csak titkosított fájlok vannak. Alvó módban, képernyőzároláskor és felhasználóváltáskor a széf automatikusan zárol." = "Szinkronhoz helyezd a széf mappát iCloud Drive-ba vagy más szinkronmappába. Mellette a kliens kulcs eszközönként külön marad, a szinkronmappában csak titkosított fájlok vannak. Alvó módban, képernyőzároláskor és felhasználóváltáskor a széf automatikusan zárol.";
 "Szinkronhoz válassz iCloud Drive vagy Syncthing mappát. A mappában csak titkosított fájlok vannak." = "Szinkronhoz válassz iCloud Drive vagy Syncthing mappát. A mappában csak titkosított fájlok vannak.";
@@ -217,10 +229,10 @@
 "Touch ID" = "Touch ID";
 "Törlés" = "Törlés";
 "Törlés mindenhonnan" = "Törlés mindenhonnan";
-"Törlés…" = "Törlés…";
 "Törlöd a(z) #%@ címkét?" = "Törlöd a(z) #%@ címkét?";
 "Törölt címke: %@" = "Törölt címke: %@";
 "Törölt melléklet: %@" = "Törölt melléklet: %@";
+"Törölve: %@" = "Törölve: %@";
 "Utolsó mentés: %@" = "Utolsó mentés: %@";
 "Vissza" = "Vissza";
 "Vissza az előző jegyzethez" = "Vissza az előző jegyzethez";
@@ -234,6 +246,8 @@
 "Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját." = "Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját.";
 "Válaszd ki a széf mappáját (új vagy meglévő)." = "Válaszd ki a széf mappáját (új vagy meglévő).";
 "Válaszd ki az üres mappát, ahová a széf visszaáll." = "Válaszd ki az üres mappát, ahová a széf visszaáll.";
+"Végleges törlés" = "Végleges törlés";
+"Végleges törlés…" = "Végleges törlés…";
 "Z → A" = "Z → A";
 "Zárolt széf" = "Zárolt széf";
 "Zárolás" = "Zárolás";
@@ -277,6 +291,7 @@
 "váratlan útvonal: %@" = "váratlan útvonal: %@";
 "Általános" = "Általános";
 "Áthelyezés" = "Áthelyezés";
+"Áthelyezés a kukába" = "Áthelyezés a kukába";
 "Átnevezés…" = "Átnevezés…";
 "Érvénytelen helyreállítási kulcs." = "Érvénytelen helyreállítási kulcs.";
 "Érvénytelen kulcsrészek: %@" = "Érvénytelen kulcsrészek: %@";

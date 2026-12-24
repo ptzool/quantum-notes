@@ -38,6 +38,12 @@ private struct GeneralSettings: View {
             }
             Text("Az új nyelv az alkalmazás újraindítása után lép érvénybe.")
                 .font(.caption).foregroundStyle(.secondary)
+            Picker("Kuka automatikus ürítése", selection: $app.trashRetentionDays) {
+                Text(L10n.tr("%lld nap után", 7)).tag(7)
+                Text(L10n.tr("%lld nap után", 30)).tag(30)
+                Text(L10n.tr("%lld nap után", 90)).tag(90)
+                Text("Soha").tag(0)
+            }
             Toggle("Jegyzetek előzményeinek rögzítése", isOn: $app.recordHistory)
             Text("A módosítások verziói a jegyzettel együtt, titkosítva tárolódnak. Kikapcsolva a meglévő előzmények megmaradnak, újak nem keletkeznek. Az oldalsó panelt az eszköztár óra gombjával lehet megnyitni.")
                 .font(.caption).foregroundStyle(.secondary)

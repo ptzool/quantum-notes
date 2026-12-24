@@ -6,6 +6,8 @@
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld files restored. Enter the original password and client key.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld notes in this folder and its subfolders";
 "%lld jegyzet exportálva: %@" = "%lld notes exported: %@";
+"%lld jegyzet és a mellékleteik véglegesen törlődnek." = "%lld notes and their attachments will be deleted permanently.";
+"%lld nap után" = "After %lld days";
 "%lld perc inaktivitás után" = "After %lld minutes of inactivity";
 "%lld szó" = "%lld words";
 "%lld verzió" = "%lld versions";
@@ -20,6 +22,9 @@
 "A jegyzet előzményeinek megjelenítése oldalt" = "Show the note history in a side panel";
 "A jelszó legalább %lld karakter legyen." = "The password must be at least %lld characters long.";
 "A jelszó megváltozott." = "The password was changed.";
+"A kuka üres" = "The trash is empty";
+"A kukában lévő jegyzetek %lld nap után véglegesen törlődnek." = "Notes in the trash are deleted permanently after %lld days.";
+"A kukában lévő jegyzetek az ürítésig megmaradnak." = "Notes stay in the trash until you empty it.";
 "A kulcsforgatás nem indítható: %@" = "Key rotation cannot start: %@";
 "A kép nem található" = "Image not found";
 "A kép nem található: %@" = "Image not found: %@";
@@ -52,7 +57,7 @@
 "Biztonság" = "Security";
 "Biztonsági mentés" = "Backup";
 "Biztonságos: új jegyzet készül ebből a verzióból, ez a jegyzet nem változik." = "Safe: a new note is created from this version, this note stays unchanged.";
-"Biztosan törlöd a jegyzetet?" = "Delete this note?";
+"Biztosan véglegesen törlöd a jegyzetet?" = "Delete this note permanently?";
 "Csak akkor hagyd jóvá, ha az új eszközön ugyanez az ujjlenyomat látszik." = "Approve only if the same fingerprint is shown on the new device.";
 "Csak feloldott széfnél fut, és csak ha volt változás az utolsó mentés óta. Zároláskor is készül egy mentés, ha maradt mentetlen változás. A régi automatikus mentések törlődnek a megadott darabszám fölött, a mappa más fájljaihoz nem nyúl. A mentések titkosítottak, külső meghajtón vagy szinkronmappában is tárolhatók." = "Runs only while the vault is unlocked, and only if something changed since the last backup. A backup is also made on lock if there are unsaved changes. Older automatic backups beyond the chosen number are deleted; other files in the folder are never touched. Backups are encrypted and can be stored on an external drive or in a synced folder.";
 "Csere indítása" = "Start rotation";
@@ -73,6 +78,7 @@
 "Eszköz jóváhagyásának kérése (ML-KEM)" = "Request device approval (ML-KEM)";
 "Eszköz-regisztráció sikertelen: %@" = "Device enrollment failed: %@";
 "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani." = "This is the 256-bit client key. Together with your password it is required to open the vault on a new device or after the keychain is lost. Print it or store it offline in a safe place. Nobody can recreate it for you.";
+"Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza." = "This note is in the trash (%@). Restore it to edit.";
 "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről." = "This device does not have a client key for this vault yet. Enter the recovery key, or ask for approval from a device that is already unlocked.";
 "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@" = "WARNING: %lld notes will be written to disk unencrypted: %@";
 "Feloldás" = "Unlock";
@@ -141,8 +147,13 @@
 "Kiválasztás" = "Choose";
 "Kiválasztás…" = "Choose…";
 "Kiírva: %@ (titkosítatlan)" = "Written: %@ (unencrypted)";
+"Kiüríted a kukát?" = "Empty the trash?";
 "Kliens kulcs cseréje" = "Replace client key";
 "Kliens kulcs cseréje (eszközök újrapárosítása)…" = "Replace client key (devices must be paired again)…";
+"Kuka" = "Trash";
+"Kuka automatikus ürítése" = "Empty trash automatically";
+"Kuka ürítése" = "Empty trash";
+"Kuka ürítése…" = "Empty trash…";
 "Kulcs megjelenítése" = "Show key";
 "Kulcs mentése" = "Save key";
 "Kulcsok forgatása" = "Key rotation";
@@ -205,6 +216,7 @@
 "Régebbi elöl" = "Oldest first";
 "Régebbi verzióra visszaállított fájl: %@" = "File rolled back to an older version: %@";
 "Részletek…" = "Details…";
+"Soha" = "Never";
 "Szerkesztés / előnézet" = "Edit / preview";
 "Szinkronhoz helyezd a széf mappát iCloud Drive-ba vagy más szinkronmappába. Mellette a kliens kulcs eszközönként külön marad, a szinkronmappában csak titkosított fájlok vannak. Alvó módban, képernyőzároláskor és felhasználóváltáskor a széf automatikusan zárol." = "To sync, place the vault folder in iCloud Drive or another synced folder. The client key stays separate on each device; only encrypted files are in the synced folder. The vault locks automatically on sleep, screen lock and user switch.";
 "Szinkronhoz válassz iCloud Drive vagy Syncthing mappát. A mappában csak titkosított fájlok vannak." = "To sync, choose an iCloud Drive or Syncthing folder. The folder only contains encrypted files.";
@@ -217,10 +229,10 @@
 "Touch ID" = "Touch ID";
 "Törlés" = "Delete";
 "Törlés mindenhonnan" = "Delete everywhere";
-"Törlés…" = "Delete…";
 "Törlöd a(z) #%@ címkét?" = "Delete the tag #%@?";
 "Törölt címke: %@" = "Removed tag: %@";
 "Törölt melléklet: %@" = "Removed attachment: %@";
+"Törölve: %@" = "Deleted: %@";
 "Utolsó mentés: %@" = "Last backup: %@";
 "Vissza" = "Back";
 "Vissza az előző jegyzethez" = "Back to the previous note";
@@ -234,6 +246,8 @@
 "Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját." = "Choose the Joplin JEX export (.jex) or the RAW export folder.";
 "Válaszd ki a széf mappáját (új vagy meglévő)." = "Choose the vault folder (new or existing).";
 "Válaszd ki az üres mappát, ahová a széf visszaáll." = "Choose the empty folder to restore the vault into.";
+"Végleges törlés" = "Delete permanently";
+"Végleges törlés…" = "Delete permanently…";
 "Z → A" = "Z → A";
 "Zárolt széf" = "Locked vault";
 "Zárolás" = "Lock";
@@ -277,6 +291,7 @@
 "váratlan útvonal: %@" = "unexpected path: %@";
 "Általános" = "General";
 "Áthelyezés" = "Move";
+"Áthelyezés a kukába" = "Move to trash";
 "Átnevezés…" = "Rename…";
 "Érvénytelen helyreállítási kulcs." = "Invalid recovery key.";
 "Érvénytelen kulcsrészek: %@" = "Invalid key shares: %@";

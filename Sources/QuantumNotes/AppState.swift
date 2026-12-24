@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 enum SidebarSelection: Hashable {
     case all
     case unfiled
+    case trash
     case folder(UUID)
     case tag(String)
 }
@@ -80,6 +81,11 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Days a note stays in the trash before it is deleted for good; 0 keeps it until emptied.
+    @Published var trashRetentionDays: Int {
+        didSet { UserDefaults.standard.set(trashRetentionDays, forKey: Keys.trashRetentionDays) }
+    }
+
     @Published var showHistory: Bool {
         didSet { UserDefaults.standard.set(showHistory, forKey: Keys.showHistory) }
     }
@@ -99,6 +105,7 @@ final class AppState: ObservableObject {
         static let vaultPath = "vaultPath"
         static let autoLockMinutes = "autoLockMinutes"
         static let showHistory = "showHistory"
+        static let trashRetentionDays = "trashRetentionDays"
         static let language = "appLanguage"
         static let autoBackupEnabled = "autoBackupEnabled"
         static let autoBackupPath = "autoBackupPath"
@@ -148,6 +155,7 @@ final class AppState: ObservableObject {
         backedUpSequence = UserDefaults.standard.object(forKey: Keys.backedUpSequence) as? UInt64
         language = UserDefaults.standard.string(forKey: Keys.language) ?? "system"
         showHistory = UserDefaults.standard.bool(forKey: Keys.showHistory)
+        trashRetentionDays = UserDefaults.standard.object(forKey: Keys.trashRetentionDays) as? Int ?? 30
         recordHistory = UserDefaults.standard.object(forKey: Keys.recordHistory) as? Bool ?? true
         observeSystemEvents()
     }
@@ -288,6 +296,7 @@ final class AppState: ObservableObject {
         header = vault.header
         biometricEnabled = UserDefaults.standard.bool(forKey: Keys.biometric(vault.header.vaultID))
         refreshFromVault()
+        purgeExpiredTrash()
         phase = .unlocked
         startBackgroundWork()
         verifyRestoredSigner(vault)
@@ -597,6 +606,7 @@ final class AppState: ObservableObject {
     func createNote(title: String = "", folderID: UUID? = nil) -> UUID? {
         guard let vault else { return nil }
         var note = Note(title: title, folderID: folderID)
+        if selection == .trash { selection = .all }
         if folderID == nil, case .folder(let id) = selection { note.folderID = id }
         if case .tag(let tag) = selection { note.tags = [tag] }
         do {
@@ -651,7 +661,36 @@ final class AppState: ObservableObject {
         persist(id)
     }
 
-    func deleteNote(_ id: UUID) {
+    // MARK: - Trash
+
+    /// Notes that are not in the trash.
+    var liveNotes: [Note] { notes.values.filter { !$0.isTrashed } }
+    var trashCount: Int { notes.values.count(where: \.isTrashed) }
+
+    /// Moves the note to the trash. It can be restored until it is deleted permanently or expires.
+    func moveToTrash(_ id: UUID) {
+        guard let vault, notes[id] != nil else { return }
+        flushPendingSave(id)
+        do {
+            notes[id] = try vault.moveToTrash(id)
+            if selectedNoteID == id, selection != .trash { selectedNoteID = nil }
+        } catch {
+            fail(error)
+        }
+    }
+
+    func restoreFromTrash(_ id: UUID) {
+        guard let vault else { return }
+        do {
+            notes[id] = try vault.restoreFromTrash(id)
+            if selectedNoteID == id { selectedNoteID = nil }
+        } catch {
+            fail(error)
+        }
+    }
+
+    /// Deletes the note and its attachments for good.
+    func deleteNotePermanently(_ id: UUID) {
         pendingSaves[id]?.cancel()
         pendingSaves[id] = nil
         do {
@@ -662,6 +701,33 @@ final class AppState: ObservableObject {
         } catch {
             fail(error)
         }
+    }
+
+    func emptyTrash() {
+        guard let vault else { return }
+        do {
+            try vault.emptyTrash()
+            refreshFromVault()
+        } catch {
+            fail(error)
+        }
+    }
+
+    /// Permanently deletes notes that have been in the trash longer than the retention period.
+    private func purgeExpiredTrash() {
+        guard let vault, trashRetentionDays > 0 else { return }
+        let cutoff = Date().addingTimeInterval(-Double(trashRetentionDays) * 86_400)
+        do {
+            if try vault.purgeTrash(deletedBefore: cutoff) > 0 { refreshFromVault() }
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func flushPendingSave(_ id: UUID) {
+        guard pendingSaves[id] != nil else { return }
+        pendingSaves[id]?.cancel()
+        persist(id)
     }
 
     // MARK: - Navigation and links
@@ -689,7 +755,7 @@ final class AppState: ObservableObject {
 
     /// Opens the note a `[[link]]` points at, creating it (next to the current note) when it does not exist yet.
     func openLink(_ target: String) {
-        if let note = NoteLinks.resolve(target, in: notes.values) {
+        if let note = NoteLinks.resolve(target, in: liveNotes) {
             openNote(note.id)
             return
         }
@@ -701,7 +767,7 @@ final class AppState: ObservableObject {
 
     func backlinks(for id: UUID) -> [Note] {
         guard let note = notes[id] else { return [] }
-        return NoteLinks.backlinks(to: note, in: notes.values)
+        return NoteLinks.backlinks(to: note, in: liveNotes)
     }
 
     /// Replaces the note's content with an earlier revision. The current state stays in the history.
@@ -736,7 +802,7 @@ final class AppState: ObservableObject {
 
     /// Removes the tag from every note that has it.
     func deleteTag(_ tag: String) {
-        for id in notes.values.filter({ $0.tags.contains(tag) }).map(\.id) {
+        for id in liveNotes.filter({ $0.tags.contains(tag) }).map(\.id) {
             removeTag(tag, from: id)
         }
         if selection == .tag(tag) { selection = .all }
@@ -817,7 +883,7 @@ final class AppState: ObservableObject {
     /// when the folder is selected). Notes whose folder no longer exists are not counted.
     var folderNoteCounts: [UUID: Int] {
         var direct: [UUID: Int] = [:]
-        for note in notes.values {
+        for note in liveNotes {
             if let folderID = note.folderID, folders[folderID] != nil { direct[folderID, default: 0] += 1 }
         }
         var totals: [UUID: Int] = [:]
@@ -832,7 +898,7 @@ final class AppState: ObservableObject {
         return totals
     }
 
-    var unfiledNoteCount: Int { notes.values.count { $0.folderID == nil } }
+    var unfiledNoteCount: Int { liveNotes.count { $0.folderID == nil } }
 
     /// Display rows without the contents of collapsed folders.
     var visibleFolderRows: [(folder: Folder, depth: Int, hasChildren: Bool)] {
@@ -893,7 +959,7 @@ final class AppState: ObservableObject {
     }
 
     var tagCounts: [(tag: String, count: Int)] {
-        Dictionary(grouping: notes.values.flatMap(\.tags), by: { $0 })
+        Dictionary(grouping: liveNotes.flatMap(\.tags), by: { $0 })
             .map { (tag: $0.key, count: $0.value.count) }
             .sorted { $0.tag < $1.tag }
     }
@@ -901,14 +967,18 @@ final class AppState: ObservableObject {
     var visibleNotes: [Note] {
         var tag: String?
         var folderIDs: Set<UUID>?
-        var allowed: Set<UUID>?
+        var allowed = Set(liveNotes.map(\.id))
         switch selection {
         case .all: break
         case .tag(let value): tag = value
         case .folder(let id): folderIDs = descendantIDs(of: id).union([id])
-        case .unfiled: allowed = Set(notes.values.filter { $0.folderID == nil }.map(\.id))
+        case .unfiled: allowed = Set(liveNotes.filter { $0.folderID == nil }.map(\.id))
+        case .trash: allowed = Set(notes.values.filter(\.isTrashed).map(\.id))
         }
         let found = index.search(query: searchText, tag: tag, folderIDs: folderIDs, allowedIDs: allowed).compactMap { notes[$0] }
+        if selection == .trash, searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+            return found.sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+        }
         // While searching, the relevance order from the index applies.
         return searchText.trimmingCharacters(in: .whitespaces).isEmpty
             ? NoteSort.sorted(found, by: sortKey, ascending: sortAscending)
@@ -1053,6 +1123,7 @@ final class AppState: ObservableObject {
                 if self.vault?.syncFromDisk() == true { self.refreshFromVault() }
                 self.autoBackupIfDue()
                 ticks += 1
+                if ticks % 720 == 0 { self.purgeExpiredTrash() }
                 if ticks % 3 == 0, self.autoLockMinutes > 0,
                    Date().timeIntervalSince(self.lastActivity) > Double(self.autoLockMinutes) * 60 {
                     self.lock()

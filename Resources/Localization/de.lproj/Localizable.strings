@@ -6,6 +6,8 @@
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld Dateien wiederhergestellt. Gib das ursprüngliche Passwort und den Client-Schlüssel ein.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld Notizen in diesem Ordner und seinen Unterordnern";
 "%lld jegyzet exportálva: %@" = "%lld Notizen exportiert: %@";
+"%lld jegyzet és a mellékleteik véglegesen törlődnek." = "%lld Notizen und ihre Anhänge werden endgültig gelöscht.";
+"%lld nap után" = "Nach %lld Tagen";
 "%lld perc inaktivitás után" = "Nach %lld Minuten Inaktivität";
 "%lld szó" = "%lld Wörter";
 "%lld verzió" = "%lld Versionen";
@@ -20,6 +22,9 @@
 "A jegyzet előzményeinek megjelenítése oldalt" = "Verlauf der Notiz in einer Seitenleiste anzeigen";
 "A jelszó legalább %lld karakter legyen." = "Das Passwort muss mindestens %lld Zeichen lang sein.";
 "A jelszó megváltozott." = "Das Passwort wurde geändert.";
+"A kuka üres" = "Der Papierkorb ist leer";
+"A kukában lévő jegyzetek %lld nap után véglegesen törlődnek." = "Notizen im Papierkorb werden nach %lld Tagen endgültig gelöscht.";
+"A kukában lévő jegyzetek az ürítésig megmaradnak." = "Notizen bleiben im Papierkorb, bis du ihn leerst.";
 "A kulcsforgatás nem indítható: %@" = "Der Schlüsselwechsel kann nicht gestartet werden: %@";
 "A kép nem található" = "Bild nicht gefunden";
 "A kép nem található: %@" = "Bild nicht gefunden: %@";
@@ -52,7 +57,7 @@
 "Biztonság" = "Sicherheit";
 "Biztonsági mentés" = "Backup";
 "Biztonságos: új jegyzet készül ebből a verzióból, ez a jegyzet nem változik." = "Sicher: Aus dieser Version entsteht eine neue Notiz, diese Notiz bleibt unverändert.";
-"Biztosan törlöd a jegyzetet?" = "Diese Notiz löschen?";
+"Biztosan véglegesen törlöd a jegyzetet?" = "Diese Notiz endgültig löschen?";
 "Csak akkor hagyd jóvá, ha az új eszközön ugyanez az ujjlenyomat látszik." = "Genehmige nur, wenn auf dem neuen Gerät derselbe Fingerabdruck angezeigt wird.";
 "Csak feloldott széfnél fut, és csak ha volt változás az utolsó mentés óta. Zároláskor is készül egy mentés, ha maradt mentetlen változás. A régi automatikus mentések törlődnek a megadott darabszám fölött, a mappa más fájljaihoz nem nyúl. A mentések titkosítottak, külső meghajtón vagy szinkronmappában is tárolhatók." = "Läuft nur bei entsperrtem Tresor und nur, wenn sich seit dem letzten Backup etwas geändert hat. Beim Sperren wird ebenfalls ein Backup erstellt, wenn noch Änderungen nicht gesichert sind. Ältere automatische Backups über der gewählten Anzahl werden gelöscht, andere Dateien im Ordner bleiben unberührt. Backups sind verschlüsselt und können auf einem externen Laufwerk oder in einem synchronisierten Ordner liegen.";
 "Csere indítása" = "Austausch starten";
@@ -73,6 +78,7 @@
 "Eszköz jóváhagyásának kérése (ML-KEM)" = "Gerätegenehmigung anfordern (ML-KEM)";
 "Eszköz-regisztráció sikertelen: %@" = "Geräteregistrierung fehlgeschlagen: %@";
 "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani." = "Dies ist der 256-Bit-Client-Schlüssel. Zusammen mit deinem Passwort wird er benötigt, um den Tresor auf einem neuen Gerät oder nach einem Verlust des Schlüsselbunds zu öffnen. Drucke ihn aus oder bewahre ihn offline an einem sicheren Ort auf. Niemand kann ihn für dich neu erzeugen.";
+"Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza." = "Diese Notiz liegt im Papierkorb (%@). Stelle sie wieder her, um sie zu bearbeiten.";
 "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről." = "Auf diesem Gerät gibt es noch keinen Client-Schlüssel für diesen Tresor. Gib den Wiederherstellungsschlüssel ein oder bitte ein bereits entsperrtes Gerät um Genehmigung.";
 "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@" = "ACHTUNG: %lld Notizen werden unverschlüsselt auf die Festplatte geschrieben: %@";
 "Feloldás" = "Entsperren";
@@ -141,8 +147,13 @@
 "Kiválasztás" = "Auswählen";
 "Kiválasztás…" = "Auswählen…";
 "Kiírva: %@ (titkosítatlan)" = "Geschrieben: %@ (unverschlüsselt)";
+"Kiüríted a kukát?" = "Papierkorb leeren?";
 "Kliens kulcs cseréje" = "Client-Schlüssel austauschen";
 "Kliens kulcs cseréje (eszközök újrapárosítása)…" = "Client-Schlüssel austauschen (Geräte müssen neu gekoppelt werden)…";
+"Kuka" = "Papierkorb";
+"Kuka automatikus ürítése" = "Papierkorb automatisch leeren";
+"Kuka ürítése" = "Papierkorb leeren";
+"Kuka ürítése…" = "Papierkorb leeren…";
 "Kulcs megjelenítése" = "Schlüssel anzeigen";
 "Kulcs mentése" = "Schlüssel speichern";
 "Kulcsok forgatása" = "Schlüsselwechsel";
@@ -205,6 +216,7 @@
 "Régebbi elöl" = "Älteste zuerst";
 "Régebbi verzióra visszaállított fájl: %@" = "Auf eine ältere Version zurückgesetzte Datei: %@";
 "Részletek…" = "Details…";
+"Soha" = "Nie";
 "Szerkesztés / előnézet" = "Bearbeiten / Vorschau";
 "Szinkronhoz helyezd a széf mappát iCloud Drive-ba vagy más szinkronmappába. Mellette a kliens kulcs eszközönként külön marad, a szinkronmappában csak titkosított fájlok vannak. Alvó módban, képernyőzároláskor és felhasználóváltáskor a széf automatikusan zárol." = "Lege den Tresorordner zum Synchronisieren in iCloud Drive oder einen anderen synchronisierten Ordner. Der Client-Schlüssel bleibt auf jedem Gerät separat, im synchronisierten Ordner liegen nur verschlüsselte Dateien. Beim Ruhezustand, bei Bildschirmsperre und beim Benutzerwechsel sperrt der Tresor automatisch.";
 "Szinkronhoz válassz iCloud Drive vagy Syncthing mappát. A mappában csak titkosított fájlok vannak." = "Wähle zum Synchronisieren einen Ordner in iCloud Drive oder Syncthing. Im Ordner liegen nur verschlüsselte Dateien.";
@@ -217,10 +229,10 @@
 "Touch ID" = "Touch ID";
 "Törlés" = "Löschen";
 "Törlés mindenhonnan" = "Überall löschen";
-"Törlés…" = "Löschen…";
 "Törlöd a(z) #%@ címkét?" = "Tag #%@ löschen?";
 "Törölt címke: %@" = "Entferntes Tag: %@";
 "Törölt melléklet: %@" = "Entfernter Anhang: %@";
+"Törölve: %@" = "Gelöscht: %@";
 "Utolsó mentés: %@" = "Letztes Backup: %@";
 "Vissza" = "Zurück";
 "Vissza az előző jegyzethez" = "Zurück zur vorherigen Notiz";
@@ -234,6 +246,8 @@
 "Válaszd ki a Joplin JEX exportot (.jex) vagy a RAW export mappáját." = "Wähle den Joplin-JEX-Export (.jex) oder den Ordner des RAW-Exports.";
 "Válaszd ki a széf mappáját (új vagy meglévő)." = "Wähle den Tresorordner (neu oder vorhanden).";
 "Válaszd ki az üres mappát, ahová a széf visszaáll." = "Wähle den leeren Ordner, in den der Tresor wiederhergestellt wird.";
+"Végleges törlés" = "Endgültig löschen";
+"Végleges törlés…" = "Endgültig löschen…";
 "Z → A" = "Z → A";
 "Zárolt széf" = "Gesperrter Tresor";
 "Zárolás" = "Sperren";
@@ -277,6 +291,7 @@
 "váratlan útvonal: %@" = "unerwarteter Pfad: %@";
 "Általános" = "Allgemein";
 "Áthelyezés" = "Verschieben";
+"Áthelyezés a kukába" = "In den Papierkorb legen";
 "Átnevezés…" = "Umbenennen…";
 "Érvénytelen helyreállítási kulcs." = "Ungültiger Wiederherstellungsschlüssel.";
 "Érvénytelen kulcsrészek: %@" = "Ungültige Schlüsselteile: %@";

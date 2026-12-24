@@ -24,7 +24,7 @@
   - [x] 8.3 Beállítások: auto-zárolás, Touch ID, jelszócsere, eszközjóváhagyás, backup
   - [x] 8.4 Automatikus zárolás (inaktivitás, alvó mód, képernyőzár)
 - [x] 9. Parancssori eszköz `qn` (11)
-- [x] 10. Core tesztcsomag és README (jelenleg 111 teszt)
+- [x] 10. Core tesztcsomag és README (jelenleg 134 teszt)
 
 ## Tervezett: biztonság
 
@@ -47,11 +47,11 @@
   - [ ] 14.2 Az eszköz KEM kulcsa `SecureEnclave.MLKEM1024`-be
   - [ ] 14.3 A CK lezárása Secure Enclave-es kulccsal
   - [ ] 14.4 Notarizálás
-- [ ] 15. Jelszóból kulcs: Argon2id (PBKDF2 helyett, `kdf.algorithm` verziózva, régi széfek átállítása jelszócserekor)
+- [x] 15. Jelszóból kulcs: Argon2id (PBKDF2 helyett, `kdf.algorithm` és fejlécverzió, régi széfek átállítása jelszócserekor vagy kérésre; vendorolt referencia-implementáció, RFC 9106 tesztvektor)
 - [ ] 16. Kisebb keményítések
-  - [ ] 16.1 Backup eredet-ellenőrzés elutasítással, nem csak figyelmeztetéssel (10.6)
-  - [ ] 16.2 Helyi késleltetés ismételt rossz jelszó után
-  - [ ] 16.3 FileVault ellenőrzés indításkor, figyelmeztetés
+  - [x] 16.1 Backup eredet-ellenőrzés elutasítással, fájlírás előtt, jelszóval és kliens kulccsal (10.6)
+  - [x] 16.2 Helyi késleltetés ismételt rossz jelszó után
+  - [x] 16.3 FileVault ellenőrzés indításkor, figyelmeztetés
   - [ ] 16.4 Nagyobb padding-blokkok vagy csomagolt tárolás a metaadatszivárgás csökkentésére
   - [ ] 16.5 A backup- és fájlformátum-olvasók fuzz tesztelése
 - [ ] 17. Külső biztonsági audit a v1.0 előtt

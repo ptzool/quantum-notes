@@ -39,7 +39,7 @@ Az app `scripts/build-app.sh` szkripttel épül `.app` csomaggá (Xcode nélkül
 ## 3. Kulcshierarchia
 
 ```
-jelszó ──PBKDF2-HMAC-SHA512 (600k, salt)──► 64 bájt ─┐
+jelszó ──Argon2id (t=3, 256 MiB, p=4, salt; régi széf: PBKDF2-HMAC-SHA512 600k)──► 64 bájt ─┐
                                                      ├─ ikm = stretched ‖ CK
 kliens kulcs (CK, 256 bit, Keychain) ────────────────┘
         │
@@ -75,7 +75,7 @@ Vault/
 
 ```
 version: 1, vaultID, createdAt,
-kdf: { algorithm: "pbkdf2-hmac-sha512", iterations, salt },
+kdf: { algorithm: "argon2id-v19" | "pbkdf2-hmac-sha512", iterations, salt, memoryKiB?, parallelism? },
 passwordSlot: Sealed(MK),    AAD "qn/v1/header/<vaultID>/slot"
 keyCheck: Sealed("quantum-notes-vault-ok"), AAD "qn/v1/header/<vaultID>/check"
 ```
@@ -156,7 +156,7 @@ Az ujjlenyomat a publikus kulcs SHA-256 hash-ének első 10 bájtja (`A1B2-C3D4-
 |---|---|---|---|
 | Szinkronszolgáltató, lemezlopás | Olvassa a széf mappát | AES-256-GCM, jelszó + CK kell | Fájlméret, darabszám, időbélyeg látszik |
 | Szinkronszolgáltató, aktív | Fájlt módosít, cserél | GCM hitelesítés, AAD kötés | **Visszacsere régi változatra és törlés nem észlelt** |
-| Jelszó-találgatás offline | Fejléc másolat | CK nélkül nem sikerülhet; PBKDF2 600k | Argon2id erősebb lenne |
+| Jelszó-találgatás offline | Fejléc másolat | CK nélkül nem sikerülhet; Argon2id 256 MiB | Régi széf PBKDF2-n marad frissítésig |
 | Kvantumgép, „most gyűjtsd, később fejtsd" | Rögzíti a forgalmat és fájlokat | AES-256, ML-KEM-1024 a kulcsátadásra | – |
 | Ugyanazon felhasználó más programja | Keychain-elem kérése | Eszközhöz kötött elem | Ad-hoc buildben a Touch ID csak kapu, a CK nem biometrikus |
 | Fizikai hozzáférés feloldott gépen | Memória, képernyő | Auto-zárolás | Kulcsok nincsenek kinullázva, nincs képernyőfelvétel-védelem |

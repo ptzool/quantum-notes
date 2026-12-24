@@ -59,7 +59,9 @@ Titkosított jegyzetelő alkalmazás macOS-re (Joplin / Obsidian jellegű), post
 **Felhasználói történet:** csak az én kliens kulcsommal és jelszavammal lehessen feloldani a jegyzeteket.
 
 5.1 A rendszer a master keyt kizárólag a jelszóból és a kliens kulcsból együtt származtatott kulccsal lezárva tárolja a fejlécben.
-5.2 A jelszóból kulcsot PBKDF2-HMAC-SHA512 származtat legalább 200 000 (alapértelmezés: 600 000) iterációval, majd HKDF-fel keveredik a kliens kulccsal.
+5.2 A jelszóból kulcsot Argon2id (RFC 9106, alapértelmezés t=3, 256 MiB, p=4) származtat, majd HKDF-fel keveredik a kliens kulccsal. A régi, PBKDF2-HMAC-SHA512 (legalább 200 000 iteráció) széfek nyithatók maradnak, és jelszócserekor vagy kérésre Argon2id-re állnak át. A KDF a fejlécben verziózott (fejlécverzió 1: PBKDF2, 2: Argon2id), a paraméterek határait a rendszer a számítás előtt ellenőrzi.
+5.2a Ismételt rossz jelszó után (3 szabad próbálkozás felett) a rendszer növekvő várakozást ír elő, legfeljebb 15 percet.
+5.2b Indításkor a rendszer ellenőrzi a FileVault állapotát, és kikapcsolt állapotnál figyelmeztet.
 5.3 A rendszer legalább 12 karakteres jelszót követel meg, legalább két karakterosztállyal.
 5.4 A rendszer a kliens kulcsot eszközönként a Keychainben tárolja, csak ezen az eszközön elérhetően, iCloud Keychain szinkron nélkül.
 5.5 Széf létrehozásakor a rendszer egyszer megjeleníti a helyreállítási kulcsot, és csak megerősítés után engedi bezárni az ablakot.
@@ -113,7 +115,7 @@ Titkosított jegyzetelő alkalmazás macOS-re (Joplin / Obsidian jellegű), post
 10.3 A mentés megnyitásához ugyanaz a jelszó és kliens kulcs kell, mint a széfhez.
 10.4 Visszaállításkor a rendszer ellenőrzi az aláírást, és hibás vagy csonka mentést elutasít anélkül, hogy fájlt írna.
 10.5 Visszaállításkor a rendszer csak ismert útvonalakat fogad el (abszolút útvonal, `..` és ismeretlen mappa elutasítva).
-10.6 Visszaállítás után a rendszer feloldáskor összeveti a mentés aláírójának kulcsát a széf származtatott aláíró kulcsával, eltérésnél figyelmeztet.
+10.6 Visszaállításkor a rendszer a jelszóval és a kliens kulccsal megnyitja a mentés fejlécét, a fő kulcsból származtatja az aláíró kulcsot, és ha ez eltér a mentés aláírójától, a visszaállítást fájlírás előtt elutasítja.
 10.7 A rendszer nem ír felül meglévő széfet visszaállításkor.
 
 ## 11. Parancssori eszköz

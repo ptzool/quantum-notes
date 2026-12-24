@@ -39,4 +39,6 @@ Before the first public release the code was reviewed for secrets and for unsafe
 - Backup restore: length fields that do not fit in `Int` no longer trap, all paths are validated before anything is written, and duplicate paths are rejected.
 - `qn` read passwords with `getpass`, which silently truncates at 128 characters; it now uses `readpassphrase` with a 1 KiB buffer that is wiped afterwards.
 
-Still open, and tracked in the roadmap: Argon2id, rejecting (not only warning about) a backup signed by a different key, Secure Enclave key storage, App Sandbox, and an independent audit.
+Done in 0.6 (roadmap 0.4): Argon2id password KDF (vendored reference implementation, RFC 9106 test vectors), a local delay after repeated wrong passwords, a FileVault warning, and restores that reject any backup not signed by the vault's own key before writing a file.
+
+Still open, and tracked in the roadmap: Secure Enclave key storage, App Sandbox, notarization, and an independent audit.

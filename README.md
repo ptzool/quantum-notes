@@ -31,7 +31,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 111 tests.
+A working first version for daily use (0.x). The Core layer is covered by 134 tests.
 
 ### Writing
 
@@ -50,7 +50,9 @@ A working first version for daily use (0.x). The Core layer is covered by 111 te
 ### Security
 
 - AES-256-GCM with a separate key per file, padding, encrypted metadata, random (UUID) file names
-- Password (PBKDF2-HMAC-SHA512) plus client key, Touch ID, recovery key, **Shamir splitting** into k of n shares
+- Password (**Argon2id**, 256 MiB) plus client key, Touch ID, recovery key, **Shamir splitting** into k of n shares
+- Increasing delay after repeated wrong passwords; warning when FileVault is off
+- Backups restore only after proving, with the password and client key, that they come from your vault
 - **ML-KEM-1024** device pairing with fingerprint comparison
 - **Rollback and deletion protection:** signed manifest plus the last state each device has seen
 - **Key rotation:** crash-safe master key rotation, client key rotation
@@ -75,7 +77,7 @@ The detailed numbered task list is in [`.kiro/specs/quantum-notes/tasks.md`](.ki
 | **0.1 Foundation** | Vault, encryption, SwiftUI app, `qn`, backup, device pairing | done |
 | **0.2 Protection** | Rollback protection, memory and screen protection, key rotation, Shamir | done |
 | **0.3 Usability** | Subfolders, folder style, history, links, editor, sorting, automatic backup, icon | done |
-| **0.4 Hardening** | Argon2id instead of PBKDF2 (versioned, migrated on password change), local delay after wrong passwords, FileVault check, stricter backup origin check | next |
+| **0.4 Hardening** | Argon2id instead of PBKDF2 (versioned, migrated on password change), local delay after wrong passwords, FileVault check, strict backup origin check | done |
 | **0.5 Data handling** | Trash with restore (done), merge or conflict copies when two devices edit at once, import from Obsidian folders, in-memory attachment preview | planned |
 | **0.6 Hardware and distribution** | Developer signing, App Sandbox, hardened runtime, Secure Enclave (KEM key, client key wrapping), notarization | planned, needs an Apple Developer certificate |
 | **0.65 Open source** | Localization (English, German, Hungarian: done), CI and releases with DMG installer, GPL-3.0 license (done), contributing guide | in progress |
@@ -175,16 +177,18 @@ build/qn --vault ~/iCloud/Vault tags
 |---|---|
 | Content | AES-256-GCM, a separate HKDF key per file, AAD = kind + id (file swaps and tampering are detected) |
 | Notes, folders | Title, body, tags, history and folder names are encrypted; file names are random UUIDs; 512-byte padding |
-| Unlock | Password (PBKDF2-HMAC-SHA512, 600,000 iterations) **and** a 256-bit client key together |
+| Unlock | Password (**Argon2id** t=3, 256 MiB, 4 lanes; vaults from before 0.6 use PBKDF2-HMAC-SHA512 until upgraded) **and** a 256-bit client key together. KDF parameters in `vault.json` are versioned and bounded before any work. The Argon2 code is the unmodified reference implementation (`Sources/CArgon2`), checked against RFC 9106 test vectors |
+| Wrong passwords | 3 free attempts, then 5 s, 15 s, 30 s … up to 15 min between attempts, for the app, `qn`, restores and in-app password checks. A speed bump at the keyboard; offline guessing is limited by Argon2id and the client key |
 | Client key | Per device in the Keychain (this device only), plus a recovery key (Base32) |
 | Touch ID | The master key in a biometric Keychain item, or (ad-hoc build) behind an in-app Touch ID gate |
 | Device pairing | **ML-KEM-1024**: the new device places a public key in the vault's `devices/` folder, an unlocked device seals the client key with the KEM shared secret. A fingerprint comparison protects the exchange |
-| Backup | The encrypted files in one archive signed with **ML-DSA-87**; path and signature checks on restore. Automatic backup writes the same archive into the chosen folder |
+| Backup | The encrypted files in one archive signed with **ML-DSA-87**. Restoring requires the password and client key: they must open the archive's own `vault.json`, and the signer must be the key derived from that vault's master key. A re-signed, foreign or tampered backup is rejected before anything is written. Automatic backup writes the same archive into the chosen folder |
 | Rollback and deletion protection | A signed (ML-DSA-87), sealed `manifest.qm`: per-file version and SHA-256, plus the hash of `vault.json`. Each device stores the last manifest sequence it has seen outside the vault folder, so an old manifest, swapped or deleted files raise a warning |
 | Memory and display | Windows are excluded from screen capture (`sharingType = .none`). Release builds disable core dumps and debugger attach (`PT_DENY_ATTACH`). Intermediate buffers from password and key handling are wiped after use. A copied secret is marked concealed and cleared after 60 s, on lock and on quit (if not overwritten meanwhile) |
 | Key rotation | Master key rotation is crash-safe: files are re-encrypted into staged `.new` copies, replacing `vault.json` is the commit point, then the copies move into place (an interrupted run finishes on next open). Client key rotation invalidates paired device approvals. The recovery key can be split with Shamir's scheme (GF(256)) into k of n shares |
 | Search | In memory only, built on unlock, discarded on lock |
 | Locking | Inactivity, sleep, screen lock, user switch |
+| FileVault | Checked at launch (`fdesetup isactive`); a banner warns when it is off, because swap, the sleep image and temporary files could hold decrypted text |
 
 AES-256 keeps its security margin against quantum computers. The post-quantum primitives (ML-KEM, ML-DSA) protect key transfer and signatures against "harvest now, decrypt later" attacks. Real quantum key distribution needs special hardware and is not used.
 
@@ -204,7 +208,8 @@ The vault folder's files are individually encrypted and UUID-named, so they can 
 - Links resolve by title, so renaming a note breaks links to it.
 - A note keeps at most 60 versions and about 1 MB of history text. Older ones drop off.
 - Automatic backup does not run while the app is locked or closed. It runs in the background while you use the vault, so rarely a backup may contain a manifest and a file that differ slightly. After a restore this can show an integrity warning.
-- The KDF is PBKDF2. Argon2id would resist GPU attacks better, but the client key means the password alone is not enough to crack a vault.
+- Vaults created before 0.6 keep PBKDF2 until the password is changed or Settings › Security › "Upgrade to Argon2id" is used. Older app versions cannot open upgraded vaults (header version 2).
+- The wrong-password counter lives in the user's state folder, so that user can reset it; it does not slow down offline attacks.
 - "Save as" for an attachment writes it unencrypted to disk.
 - If the password is lost and both the client key and recovery key are lost, the data cannot be recovered.
 - The app is not sandboxed. The biometric Keychain protection needs developer signing.

@@ -29,7 +29,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (111 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (134 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 
@@ -48,7 +48,9 @@ Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az a
 ### Biztonság
 
 - AES-256-GCM fájlonkénti kulccsal, padding, titkosított metaadatok, véletlen (UUID) fájlnevek
-- Jelszó (PBKDF2-HMAC-SHA512) + kliens kulcs, Touch ID, helyreállítási kulcs, **Shamir-féle felosztás** k/n részre
+- Jelszó (**Argon2id**, 256 MiB) + kliens kulcs, Touch ID, helyreállítási kulcs, **Shamir-féle felosztás** k/n részre
+- Növekvő késleltetés ismételt rossz jelszó után; figyelmeztetés kikapcsolt FileVault esetén
+- A mentés csak akkor áll vissza, ha a jelszó és a kliens kulcs igazolja, hogy a saját széfedből származik
 - **ML-KEM-1024** eszközpárosítás ujjlenyomat-egyeztetéssel
 - **Rollback- és törlésvédelem**: aláírt manifest és eszközönkénti legutóbb látott állapot
 - **Kulcsforgatás**: megszakítás-biztos fő kulcs csere, kliens kulcs csere
@@ -73,7 +75,7 @@ A részletes, számozott feladatlista a [`.kiro/specs/quantum-notes/tasks.md`](.
 | **0.1 Alap** | Széf, titkosítás, SwiftUI alkalmazás, `qn`, backup, párosítás | kész |
 | **0.2 Védelem** | Rollback-védelem, memória- és kijelzővédelem, kulcsforgatás, Shamir | kész |
 | **0.3 Használhatóság** | Almappák, mappastílus, előzmények, hivatkozások, szerkesztő, rendezés, automatikus mentés, ikon | kész |
-| **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorúbb backup-eredetellenőrzés | következő |
+| **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorú backup-eredetellenőrzés | kész |
 | **0.5 Adatkezelés** | Szemétkosár visszaállítással (kész), összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian mappából, melléklet előnézet memóriából | tervezett |
 | **0.6 Hardver és terjesztés** | Fejlesztői aláírás, App Sandbox, hardened runtime, Secure Enclave (KEM kulcs, kliens kulcs lezárása), notarizálás | tervezett, Apple Developer tanúsítvány kell |
 | **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), CI és kiadások DMG telepítővel, GPL-3.0 licenc (kész), közreműködési útmutató | folyamatban |
@@ -173,16 +175,18 @@ Az `export` és az `attachment` titkosítatlan fájlt ír a lemezre (`0600` jogo
 |---|---|
 | Tartalom | AES-256-GCM, fájlonként külön HKDF-kulcs, AAD = típus + azonosító (fájlcsere és hamisítás észlelhető) |
 | Jegyzetek, mappák | Cím, törzs, címkék, előzmények, mappanév is titkosítva; a fájlnevek véletlen UUID-k; 512 bájtos padding |
-| Feloldás | Jelszó (PBKDF2-HMAC-SHA512, 600 000 iteráció) **és** 256 bites kliens kulcs együtt |
+| Feloldás | Jelszó (**Argon2id** t=3, 256 MiB, 4 szál; a 0.6 előtti széfek frissítésig PBKDF2-HMAC-SHA512) **és** 256 bites kliens kulcs együtt. A `vault.json` KDF-paraméterei verziózottak, és minden munka előtt határérték-ellenőrzésen mennek át. Az Argon2 kód a változatlan referencia-implementáció (`Sources/CArgon2`), az RFC 9106 tesztvektoraival ellenőrizve |
+| Rossz jelszó | 3 szabad próbálkozás, utána 5 s, 15 s, 30 s … legfeljebb 15 perc várakozás, az appban, a `qn`-ben, visszaállításkor és a belső jelszó-ellenőrzéseknél. Helyi lassítás; az offline próbálgatást az Argon2id és a kliens kulcs korlátozza |
 | Kliens kulcs | Eszközönként a Keychainben (csak ezen az eszközön), plusz helyreállítási kulcs (Base32) |
 | Touch ID | A master key biometrikus Keychain elemben, vagy (ad-hoc build) Touch ID kapu mögött |
 | Új eszköz párosítása | **ML-KEM-1024**: az új eszköz publikus kulcsot tesz a széf `devices/` mappájába, egy feloldott eszköz a kliens kulcsot a KEM megosztott titkával lezárva adja át. Ujjlenyomat-egyeztetés védi a cserét |
-| Backup | A titkosított fájlok egy archívumban, **ML-DSA-87** aláírással; visszaállításkor útvonal-ellenőrzés és aláírás-ellenőrzés. Az automatikus mentés ugyanezt az archívumot írja a megadott mappába |
+| Backup | A titkosított fájlok egy archívumban, **ML-DSA-87** aláírással. Visszaállításhoz kell a jelszó és a kliens kulcs: ezeknek meg kell nyitniuk a mentés saját `vault.json` fájlját, és az aláírónak a széf fő kulcsából származtatott kulcsnak kell lennie. Az újraaláírt, idegen vagy módosított mentést a rendszer még a fájlok kiírása előtt elutasítja. Az automatikus mentés ugyanezt az archívumot írja a megadott mappába |
 | Rollback- és törlésvédelem | Aláírt (ML-DSA-87), lezárt `manifest.qm`: fájlonkénti verzió és SHA-256, a `vault.json` hash-e. Minden eszköz a legutóbb látott manifest sorszámot a széf mappán kívül tárolja, így a régi manifest, a visszacserélt vagy törölt fájl figyelmeztetést ad |
 | Memória és kijelző | Az ablakok ki vannak zárva a képernyőfelvételből (`sharingType = .none`). Release buildben nincs core dump és tiltott a debugger csatolás (`PT_DENY_ATTACH`). A jelszóból és kulcsból készült köztes pufferek használat után nullázódnak. A vágólapra másolt titok „concealed” jelölést kap, 60 mp után, zároláskor és kilépéskor törlődik (ha közben nem írták felül) |
 | Kulcsforgatás | A fő kulcs cseréje megszakítás-biztos: a fájlok `.new` előkészítő másolatként titkosulnak újra, a `vault.json` cseréje a commit pont, utána a másolatok a helükre kerülnek (megszakadt művelet a következő megnyitáskor befejeződik). A kliens kulcs cseréje érvényteleníti a párosított eszközök jóváhagyását. A helyreállítási kulcs Shamir-módszerrel (GF(256)) k/n részre osztható |
 | Keresés | Csak memóriában, feloldáskor épül, zároláskor törlődik |
 | Zárolás | Inaktivitás, alvó mód, képernyőzár, felhasználóváltás |
+| FileVault | Indításkor ellenőrizve (`fdesetup isactive`); kikapcsolt állapotnál sáv figyelmeztet, mert a swap, az alvási kép és az ideiglenes fájlok visszafejtett szöveget tartalmazhatnak |
 
 Az AES-256 szimmetrikus kulcsmérete kvantumszámítógéppel szemben is elegendő. A post-quantum primitívek (ML-KEM, ML-DSA) a kulcsátadást és az aláírást védik a „most gyűjtsd, később fejtsd" támadás ellen. Az igazi kvantumkulcs-szétosztás (QKD) speciális hardvert igényel, ezt az alkalmazás nem használja.
 
@@ -202,7 +206,8 @@ A széf mappa fájljai egyenként titkosítottak és UUID-nevűek, ezért iCloud
 - A hivatkozások cím alapján oldódnak fel, a jegyzet átnevezése megszakítja őket.
 - Egy jegyzet előzményei legfeljebb 60 verziót és kb. 1 MB szöveget tartanak meg, a régebbiek kiesnek.
 - Az automatikus mentés nem fut zárolt vagy nem futó alkalmazásnál, és a háttérben fut a széf használata közben, ezért ritkán a mentésben a manifest és egy fájl eltérhet. Visszaállítás után ez integritási figyelmeztetést adhat.
-- A KDF PBKDF2. Az Argon2id jobb lenne GPU-támadás ellen, de a kliens kulcs miatt a jelszó önmagában nem elég a feltöréshez.
+- A 0.6 előtti széfek PBKDF2-n maradnak, amíg a jelszót meg nem változtatod, vagy a Beállítások › Biztonság › „Frissítés Argon2id-re” gombot nem használod. A régebbi appverziók a frissített széfet nem tudják megnyitni (2-es fejlécverzió).
+- A rossz jelszó számlálója a felhasználó állapotmappájában van, ezért ő maga nullázhatja; az offline támadást nem lassítja.
 - A kijelölt mellékletek „Mentés másként" művelettel titkosítatlanul kerülnek lemezre.
 - Elveszett jelszó vagy elveszett kliens kulcs és helyreállítási kulcs esetén az adat nem állítható vissza.
 - Az alkalmazás nem sandboxolt; a biometrikus Keychain védelemhez fejlesztői aláírás kell.

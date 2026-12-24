@@ -69,7 +69,7 @@ private struct Sample {
         let plan = try #require(vault.notes.values.first { $0.title == "Terv" })
         #expect(plan.folderID == project.id)
         #expect(plan.tags.sorted() == ["fontos-dolog", "todo"])
-        #expect(plan.body.contains("📎 abra.png"))
+        #expect(plan.body.contains("![ábra](attachment:\(plan.attachments[0].id.uuidString))"))
         #expect(plan.body.contains("[[Jelentés|a jelentés]]"))
         #expect(plan.attachments.map(\.fileName) == ["abra.png"])
         #expect(try vault.attachmentData(plan.attachments[0]) == Data([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]))
@@ -78,7 +78,7 @@ private struct Sample {
 
         let report = try #require(vault.notes.values.first { $0.title == "Jelentés" })
         #expect(report.folderID == root, "unknown parent falls back to the import folder")
-        #expect(report.body == "Kép: 📎 abra.png")
+        #expect(report.body == "Kép: ![abra](attachment:\(report.attachments[0].id.uuidString))")
         #expect(report.attachments.count == 1, "each note owns its own copy")
     }
 

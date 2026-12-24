@@ -25,7 +25,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (94 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (99 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 
@@ -36,6 +36,7 @@ Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az a
 - **Hivatkozások** `[[Jegyzet címe]]` és `[[Jegyzet címe|szöveg]]` alakban, kattintásra ugrás, hiányzó cél létrehozása, visszahivatkozások, vissza gomb
 - **Előzmények**: oldalsó panel a módosításokkal (mikor, hány sor, soronkénti diff), megerősítéssel védett visszaállítás, új jegyzetként mentés
 - **Több melléklet** jegyzetenként, húzással is
+- **Képek a szövegben**: beillesztve (⌘V), ráhúzva vagy beszúrva az előnézetben megjelennek, csak a memóriában visszafejtve
 - Rendezés módosítás, létrehozás vagy cím szerint, valamint **kézi sorrend húzással**
 - Gyors, ékezet- és kisbetű-érzéketlen teljes szöveges keresés (csak memóriában)
 
@@ -84,6 +85,7 @@ Amit nem tervezünk: saját szinkronszerver, felhőfiók, valódi kvantumkulcs-s
 - **Előzmények:** az eszköztár óra gombja oldalsó panelt nyit a jegyzet módosításaival. Az 5 percen belüli mentések egy verzióba olvadnak, legfeljebb 60 verzió marad. A visszaállítás megerősítést kér, és a felülírt állapot külön verzióként megmarad. A rögzítés a Beállítások › Általánosban kapcsolható ki.
 - **Címkék:** a címkére jobb gombbal „Címke törlése…” az összes jegyzetről leveszi.
 - **Automatikus mentés:** Beállítások › Mentés. Megadott mappába időbélyeges `QuantumNotes-ÉÉÉÉHHNN-ÓÓPPMM.qnbackup` fájlokat készít (15 percenként, óránként, 6 óránként vagy naponta), csak ha volt változás. Zároláskor is ment, ha maradt mentetlen változás. A megadott darabszám fölötti régi automatikus mentéseket törli, más fájlhoz nem nyúl. Csak feloldott széfnél fut.
+- **Képek:** képernyőképet vagy másolt képet ⌘V-vel, képfájlt ráhúzással vagy a fénykép gombbal lehet beilleszteni. A kép titkosított mellékletként tárolódik, a szövegbe `![név](attachment:<azonosító>)` kerül, amit az előnézet kirajzol. A képeket csak a memóriában dekódolja, titkosítatlanul nem írja lemezre. A `qn export` ezeket a hivatkozásokat az exportált fájlokra írja át.
 - **Mellékletek:** egy jegyzethez tetszőleges számú fájl csatolható a Hozzáadás gombbal vagy a jegyzetre húzással.
 - **Joplin import:** Joplinban Fájl › Exportálás › JEX (vagy RAW), majd Quantum Notesban Fájl › Importálás Joplinból… (vagy Beállítások › Biztonsági mentés). Minden egy új „Joplin import (dátum)” mappába kerül. A jegyzetfüzetek megtartják a beágyazást, a címkék és a teendő-jelölés címke lesz, a mellékletek titkosítva a széfbe kerülnek, a `[szöveg](:/id)` hivatkozásokból `[[Cím|szöveg]]` lesz, a melléklet-hivatkozásokból 📎 jel. A titkosított, kukába tett és ütköző elemeket kihagyja és megszámolja. Maga az export titkosítatlan, ezért utána érdemes törölni.
 - **Kulcsok:** Beállítások › Biztonság: jelszócsere, helyreállítási kulcs megjelenítése és felosztása, fő kulcs és kliens kulcs cseréje, új eszközök jóváhagyása.

@@ -20,6 +20,8 @@
 "A jelszó legalább %lld karakter legyen." = "Das Passwort muss mindestens %lld Zeichen lang sein.";
 "A jelszó megváltozott." = "Das Passwort wurde geändert.";
 "A kulcsforgatás nem indítható: %@" = "Der Schlüsselwechsel kann nicht gestartet werden: %@";
+"A kép nem található" = "Bild nicht gefunden";
+"A kép nem található: %@" = "Bild nicht gefunden: %@";
 "A két jelszó nem egyezik." = "Die beiden Passwörter stimmen nicht überein.";
 "A két új jelszó nem egyezik." = "Die beiden neuen Passwörter stimmen nicht überein.";
 "A magasabb szintű mappák előrébb kerülnek az azonos szinten lévő mappák között." = "Ordner mit höherer Stufe stehen unter Ordnern derselben Ebene weiter oben.";
@@ -144,6 +146,7 @@
 "Kulcs mentése" = "Schlüssel speichern";
 "Kulcsok forgatása" = "Schlüsselwechsel";
 "Kulcstár hiba (%lld)." = "Schlüsselbundfehler (%lld).";
+"Kép beszúrása" = "Bild einfügen";
 "Kész" = "Fertig";
 "Kézi (húzással)" = "Manuell (per Ziehen)";
 "Kézi mentés" = "Manuelles Backup";

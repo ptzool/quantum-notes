@@ -20,6 +20,8 @@
 "A jelszó legalább %lld karakter legyen." = "A jelszó legalább %lld karakter legyen.";
 "A jelszó megváltozott." = "A jelszó megváltozott.";
 "A kulcsforgatás nem indítható: %@" = "A kulcsforgatás nem indítható: %@";
+"A kép nem található" = "A kép nem található";
+"A kép nem található: %@" = "A kép nem található: %@";
 "A két jelszó nem egyezik." = "A két jelszó nem egyezik.";
 "A két új jelszó nem egyezik." = "A két új jelszó nem egyezik.";
 "A magasabb szintű mappák előrébb kerülnek az azonos szinten lévő mappák között." = "A magasabb szintű mappák előrébb kerülnek az azonos szinten lévő mappák között.";
@@ -144,6 +146,7 @@
 "Kulcs mentése" = "Kulcs mentése";
 "Kulcsok forgatása" = "Kulcsok forgatása";
 "Kulcstár hiba (%lld)." = "Kulcstár hiba (%lld).";
+"Kép beszúrása" = "Kép beszúrása";
 "Kész" = "Kész";
 "Kézi (húzással)" = "Kézi (húzással)";
 "Kézi mentés" = "Kézi mentés";

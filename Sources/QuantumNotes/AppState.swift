@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import QuantumNotesCore
 import SwiftUI
+import ImageIO
 import UniformTypeIdentifiers
 
 enum SidebarSelection: Hashable {
@@ -120,6 +121,8 @@ final class AppState: ObservableObject {
     private var activityMonitor: Any?
     private var lastActivity = Date()
     private var restoredSigner: Data?
+    /// Decoded inline images, in memory only. Cleared on lock.
+    private let imageCache = NSCache<NSUUID, NSImage>()
     private var backedUpSequence: UInt64?
     private var lastBackupAttempt: Date?
 
@@ -176,6 +179,7 @@ final class AppState: ObservableObject {
     }
 
     func lock() {
+        imageCache.removeAllObjects()
         ClipboardGuard.clearIfOwned()
         flushPendingSaves()
         if let vault, autoBackupEnabled, hasUnbackedChanges(vault) { startAutoBackup(vault) }
@@ -909,6 +913,66 @@ final class AppState: ObservableObject {
                 fail(error)
             }
         }
+    }
+
+    // MARK: - Inline images
+
+    /// Stores images as attachments of the note and returns the Markdown that shows them inline.
+    func addInlineImages(_ images: [(data: Data, fileName: String)], to id: UUID) -> String {
+        guard let vault, notes[id] != nil else { return "" }
+        var snippets: [String] = []
+        for image in images {
+            do {
+                let ref = try vault.addAttachment(data: image.data, fileName: image.fileName)
+                updateNote(id) { $0.attachments.append(ref) }
+                snippets.append(InlineImages.markdown(for: ref))
+            } catch {
+                fail(error)
+            }
+        }
+        return snippets.joined(separator: "\n\n")
+    }
+
+    /// Image files become inline images, other files plain attachments. Returns the Markdown to insert.
+    func addDroppedFiles(_ urls: [URL], to id: UUID) -> String {
+        var images: [(data: Data, fileName: String)] = []
+        var others: [URL] = []
+        for url in urls where url.isFileURL {
+            guard InlineImages.isImage(fileName: url.lastPathComponent) else { others.append(url); continue }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if let data = try? Data(contentsOf: url), data.count <= Vault.maxAttachmentSize {
+                images.append((data, url.lastPathComponent))
+            } else {
+                others.append(url)
+            }
+        }
+        if !others.isEmpty { addAttachments(others, to: id) }
+        return addInlineImages(images, to: id)
+    }
+
+    /// Decrypts and decodes an image attachment of the note in memory (downscaled for display).
+    /// Only the note's own attachments can be shown.
+    func inlineImage(_ attachmentID: UUID, in noteID: UUID) -> NSImage? {
+        guard let vault, let ref = notes[noteID]?.attachments.first(where: { $0.id == attachmentID }) else { return nil }
+        if let cached = imageCache.object(forKey: attachmentID as NSUUID) { return cached }
+        guard let data = try? vault.attachmentData(ref), let image = Self.decodeImage(data) else { return nil }
+        imageCache.setObject(image, forKey: attachmentID as NSUUID)
+        return image
+    }
+
+    private static func decodeImage(_ data: Data, maxPixels: Int = 2400) -> NSImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
     }
 
     func exportAttachment(_ ref: AttachmentRef) {

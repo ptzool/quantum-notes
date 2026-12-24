@@ -164,11 +164,24 @@ func exportNote(_ note: Note, vault: Vault, to root: URL) throws {
     var header = "---\nid: \(note.id.uuidString)\ntitle: \(note.title.debugDescription)\n"
     header += "tags: [\(note.tags.joined(separator: ", "))]\ncreated: \(note.createdAt.formatted(dateFormat))\n"
     header += "modified: \(note.modifiedAt.formatted(dateFormat))\n---\n\n"
-    try write(Data((header + note.body + "\n").utf8), to: directory.appendingPathComponent("\(base).md"))
+    try write(Data((header + exportBody(note, attachmentsFolder: "\(base).attachments") + "\n").utf8),
+              to: directory.appendingPathComponent("\(base).md"))
     for attachment in note.attachments {
         let target = directory.appendingPathComponent("\(base).attachments").appendingPathComponent(safeName(attachment.fileName))
         try write(try vault.attachmentData(attachment), to: target)
     }
+}
+
+/// Points inline images (`attachment:<id>`) at the exported attachment files.
+func exportBody(_ note: Note, attachmentsFolder: String) -> String {
+    var body = note.body as NSString
+    for reference in InlineImages.parse(note.body).reversed() {
+        guard let ref = note.attachments.first(where: { $0.id == reference.attachmentID }) else { continue }
+        let path = "\(attachmentsFolder)/\(safeName(ref.fileName))"
+        let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
+        body = body.replacingCharacters(in: reference.range, with: "![\(reference.alt)](\(encoded))") as NSString
+    }
+    return body as String
 }
 
 func commandExport(_ vault: Vault, _ args: [String]) throws {

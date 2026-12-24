@@ -143,6 +143,12 @@ public enum JoplinImporter {
         private static let markdownLink = try! NSRegularExpression(pattern: #"(!?)\[([^\]\n]*)\]\(:/([0-9a-f]{32})(?:#[^)\s]*)?\)"#)
         private static let imageTag = try! NSRegularExpression(pattern: #"<img\b[^>]*\bsrc=["']:/([0-9a-f]{32})["'][^>]*>"#)
 
+        /// Images become inline images, other files an attachment marker.
+        private func marker(for ref: AttachmentRef, alt: String?) -> String {
+            guard InlineImages.isImage(fileName: ref.fileName) else { return "📎 \(ref.fileName)" }
+            return InlineImages.markdown(for: ref, alt: alt.flatMap { $0.isEmpty ? nil : $0 })
+        }
+
         /// Replaces Joplin links. Unknown targets are left as they are.
         func rewriteLinks(_ body: String, attach: (String) -> AttachmentRef?) -> String {
             var text = body
@@ -154,13 +160,13 @@ public enum JoplinImporter {
                     let title = target.title.replacingOccurrences(of: "|", with: "/")
                     text.replaceSubrange(whole, with: label.isEmpty || label == target.title ? "[[\(title)]]" : "[[\(title)|\(label)]]")
                 } else if resources[id] != nil || resourceData[id] != nil, let ref = attach(id) {
-                    text.replaceSubrange(whole, with: "📎 \(ref.fileName)")
+                    text.replaceSubrange(whole, with: marker(for: ref, alt: label))
                 }
             }
             for match in Self.imageTag.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
                 guard let whole = Range(match.range, in: text), let idRange = Range(match.range(at: 1), in: text),
                       let ref = attach(String(text[idRange])) else { continue }
-                text.replaceSubrange(whole, with: "📎 \(ref.fileName)")
+                text.replaceSubrange(whole, with: marker(for: ref, alt: nil))
             }
             return text
         }

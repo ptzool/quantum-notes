@@ -40,19 +40,91 @@ final class EditorController: ObservableObject {
     }
 }
 
-/// A Markdown text editor with live syntax highlighting. `[[note links]]` are clickable.
+/// Text view that turns pasted or dropped images (and dropped files) into inline Markdown
+/// through the owner's callbacks, instead of inserting file paths.
+final class ImageAwareTextView: NSTextView {
+    /// Stores images and returns the Markdown that references them.
+    var onImages: (([(data: Data, fileName: String)]) -> String)?
+    /// Handles dropped files and returns the Markdown to insert (may be empty).
+    var onFiles: (([URL]) -> String)?
+
+    override func paste(_ sender: Any?) {
+        let pasteboard = NSPasteboard.general
+        let files = Self.fileURLs(on: pasteboard)
+        if !files.isEmpty, let onFiles {
+            insertMarkdown(onFiles(files))
+        } else if let image = Self.imageData(on: pasteboard), let onImages {
+            insertMarkdown(onImages([image]))
+        } else {
+            super.paste(sender)
+        }
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let files = Self.fileURLs(on: sender.draggingPasteboard)
+        guard !files.isEmpty, let onFiles else { return super.performDragOperation(sender) }
+        let point = convert(sender.draggingLocation, from: nil)
+        setSelectedRange(NSRange(location: characterIndexForInsertion(at: point), length: 0))
+        insertMarkdown(onFiles(files))
+        return true
+    }
+
+    private func insertMarkdown(_ markdown: String) {
+        guard !markdown.isEmpty else { return }
+        let range = selectedRange()
+        let text = string as NSString
+        let needsLeadingBreak = range.location > 0 && text.character(at: range.location - 1) != 10
+        insertText((needsLeadingBreak ? "\n" : "") + markdown + "\n", replacementRange: range)
+    }
+
+    private static func fileURLs(on pasteboard: NSPasteboard) -> [URL] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+        return (pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL]) ?? []
+    }
+
+    private static let stampFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return formatter
+    }()
+
+    /// PNG data for a bitmap on the pasteboard (screenshots, copied images).
+    private static func imageData(on pasteboard: NSPasteboard) -> (data: Data, fileName: String)? {
+        let stamp = stampFormatter.string(from: Date())
+        if let png = pasteboard.data(forType: .png) { return (png, "image-\(stamp).png") }
+        guard let tiff = pasteboard.data(forType: .tiff), let bitmap = NSBitmapImageRep(data: tiff),
+              let png = bitmap.representation(using: .png, properties: [:]) else { return nil }
+        return (png, "image-\(stamp).png")
+    }
+}
+
+/// A Markdown text editor with live syntax highlighting. `[[note links]]` are clickable,
+/// pasted or dropped images are stored as attachments and shown inline in the preview.
 struct MarkdownEditor: NSViewRepresentable {
     @Binding var text: String
     let controller: EditorController
     /// Titles that currently resolve to a note; changes re-run the highlighter.
     let knownTitles: Set<String>
     let onOpenLink: (String) -> Void
+    var onImages: (([(data: Data, fileName: String)]) -> String)?
+    var onFiles: (([URL]) -> String)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSTextView.scrollableTextView()
-        guard let textView = scroll.documentView as? NSTextView else { return scroll }
+        let scroll = NSScrollView()
+        let textView = ImageAwareTextView(frame: .zero)
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+        scroll.documentView = textView
+        textView.onImages = onImages
+        textView.onFiles = onFiles
         textView.delegate = context.coordinator
         textView.isRichText = false
         textView.allowsUndo = true
@@ -73,6 +145,10 @@ struct MarkdownEditor: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let textView = scroll.documentView as? NSTextView else { return }
         context.coordinator.parent = self
+        if let imageView = textView as? ImageAwareTextView {
+            imageView.onImages = onImages
+            imageView.onFiles = onFiles
+        }
         controller.textView = textView
         if textView.string != text {
             let selection = textView.selectedRange()
@@ -182,6 +258,12 @@ enum MarkdownStyle {
             ], range: match.range)
         }
         styleLinks(in: storage, text: text, knownTitles: knownTitles, outsideCode: outsideCode)
+        for image in InlineImages.parse(text) where outsideCode(image.range) {
+            storage.addAttributes([
+                .foregroundColor: NSColor.secondaryLabelColor,
+                .font: NSFont.monospacedSystemFont(ofSize: bodySize - 3, weight: .regular),
+            ], range: image.range)
+        }
         storage.endEditing()
     }
 

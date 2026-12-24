@@ -24,7 +24,7 @@
   - [x] 8.3 Beállítások: auto-zárolás, Touch ID, jelszócsere, eszközjóváhagyás, backup
   - [x] 8.4 Automatikus zárolás (inaktivitás, alvó mód, képernyőzár)
 - [x] 9. Parancssori eszköz `qn` (11)
-- [x] 10. Core tesztcsomag és README (jelenleg 94 teszt)
+- [x] 10. Core tesztcsomag és README (jelenleg 99 teszt)
 
 ## Tervezett: biztonság
 
@@ -67,7 +67,8 @@
 - [x] Automatikus mentés megadott mappába (időzítés, megőrzési szám, zároláskori mentés)
 - [x] Alkalmazásikon (`scripts/make-icon.swift`)
 - [x] Lokalizáció: magyar, angol, német (`Resources/Localization`, `L10n`, nyelvválasztó, `qn` is), teljességét teszt ellenőrzi
-- [ ] 18. Melléklet előnézet memóriából (nyílt szöveg a lemezre írása nélkül)
+- [x] 18a. Képek a jegyzet szövegében (beillesztés, húzás, beszúrás; előnézet memóriából, `qn export` átírja a hivatkozást)
+- [ ] 18b. Egyéb mellékletek (PDF) előnézete memóriából
 - [x] 19. Jegyzetek közti hivatkozások (`[[cím]]`, `[[cím|szöveg]]`), visszahivatkozások, kattintásra ugrás, hiányzó cél létrehozása
 - [ ] 20. Összefésülés ütközéskor (verziótörténet vagy ütközési másolat)
 - [x] 21a. Jegyzetek verziótörténete (oldalsó panel, diff, visszaállítás)

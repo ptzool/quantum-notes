@@ -20,6 +20,8 @@
 "A jelszó legalább %lld karakter legyen." = "The password must be at least %lld characters long.";
 "A jelszó megváltozott." = "The password was changed.";
 "A kulcsforgatás nem indítható: %@" = "Key rotation cannot start: %@";
+"A kép nem található" = "Image not found";
+"A kép nem található: %@" = "Image not found: %@";
 "A két jelszó nem egyezik." = "The two passwords do not match.";
 "A két új jelszó nem egyezik." = "The two new passwords do not match.";
 "A magasabb szintű mappák előrébb kerülnek az azonos szinten lévő mappák között." = "Folders with a higher level are listed first among folders at the same depth.";
@@ -144,6 +146,7 @@
 "Kulcs mentése" = "Save key";
 "Kulcsok forgatása" = "Key rotation";
 "Kulcstár hiba (%lld)." = "Keychain error (%lld).";
+"Kép beszúrása" = "Insert image";
 "Kész" = "Done";
 "Kézi (húzással)" = "Manual (drag and drop)";
 "Kézi mentés" = "Manual backup";

@@ -27,7 +27,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 94 tests.
+A working first version for daily use (0.x). The Core layer is covered by 99 tests.
 
 ### Writing
 
@@ -38,6 +38,7 @@ A working first version for daily use (0.x). The Core layer is covered by 94 tes
 - **Note links** as `[[Note title]]` and `[[Note title|label]]`: click to jump, create the target if missing, backlinks, a back button
 - **History**: a side panel with every change (when, how many lines, line-by-line diff), restore behind a confirmation, "copy to a new note"
 - **Multiple attachments** per note, also by drag and drop
+- **Inline images**: paste (⌘V), drop or insert an image and it shows in the preview, decrypted in memory only
 - Sorting by modified date, created date or title, and **manual order by drag and drop**
 - Fast, accent- and case-insensitive full-text search (kept in memory only)
 
@@ -86,6 +87,7 @@ Not planned: a sync server, cloud accounts, or real quantum key distribution (QK
 - **History:** the toolbar clock button opens a side panel with the note's changes. Saves within 5 minutes fold into one version, at most 60 versions are kept. Restoring asks for confirmation and keeps the replaced state as its own version. Recording can be turned off in Settings › General.
 - **Tags:** right-click a tag and choose delete to remove it from all notes.
 - **Automatic backup:** Settings › Backup. It writes timestamped `QuantumNotes-YYYYMMDD-HHMMSS.qnbackup` files (every 15 minutes, hourly, every 6 hours or daily), only when something changed, and also on lock. Older automatic backups beyond the chosen count are removed, other files are never touched. It runs only while the vault is unlocked.
+- **Images:** paste a screenshot or copied image with ⌘V, drop an image file into the editor, or use the photo button. The image is stored as an encrypted attachment and the text gets `![name](attachment:<id>)`, which the preview renders. Images are decoded in memory and never written to disk in plaintext. `qn export` rewrites these references to the exported files.
 - **Attachments:** attach any number of files with the Add button or by dropping them on the note.
 - **Import from Joplin:** in Joplin use File › Export all › JEX (or RAW), then File › Import from Joplin… in Quantum Notes (or Settings › Backup). Everything goes into a new folder named "Joplin import (date)". Notebooks keep their nesting, tags and the to-do flag become tags, attachments are encrypted into the vault, `[label](:/id)` links become `[[Title|label]]`, and attachment links become a 📎 marker. Encrypted, trashed and conflict items are skipped and counted. The export itself is unencrypted, so delete it afterwards.
 - **Keys:** Settings › Security: change password, show or split the recovery key, rotate the master key or client key, approve new devices.

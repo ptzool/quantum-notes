@@ -10,6 +10,7 @@ struct NoteEditorView: View {
     @LocalState private var showPreview = false
     @LocalState private var newTag = ""
     @LocalState private var importing = false
+    @LocalState private var importingImages = false
     @LocalState private var pickingLink = false
     @LocalState private var linkSearch = ""
     @LocalState private var dropTargeted = false
@@ -31,7 +32,9 @@ struct NoteEditorView: View {
                 }
             }
             .dropDestination(for: URL.self) { urls, _ in
-                app.addAttachments(urls.filter(\.isFileURL), to: noteID)
+                // Dropping on the preview or the header: images go to the end of the note.
+                let markdown = app.addDroppedFiles(urls.filter(\.isFileURL), to: noteID)
+                if !markdown.isEmpty { app.updateNote(noteID) { $0.body += ($0.body.isEmpty ? "" : "\n\n") + markdown } }
                 return true
             } isTargeted: { dropTargeted = $0 }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
@@ -123,6 +126,11 @@ struct NoteEditorView: View {
             Divider().frame(height: 16).padding(.horizontal, 6)
             formatButton("link", "Hivatkozás másik jegyzetre ([[ ]])") { pickingLink = true }
                 .popover(isPresented: $pickingLink, arrowEdge: .bottom) { linkPicker }
+            formatButton("photo", "Kép beszúrása") { importingImages = true }
+                .fileImporter(isPresented: $importingImages, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
+                    guard case .success(let urls) = result else { return }
+                    controller.insert(app.addDroppedFiles(urls, to: noteID) + "\n")
+                }
             formatButton("paperclip", "Melléklet hozzáadása") { importing = true }
             Spacer()
         }
@@ -173,7 +181,7 @@ struct NoteEditorView: View {
         Group {
             if showPreview {
                 ScrollView {
-                    MarkdownPreview(text: Linkify.markdown(note.body, notes: app.notes.values))
+                    MarkdownPreview(text: Linkify.markdown(note.body, notes: app.notes.values), image: { app.inlineImage($0, in: noteID) })
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 28).padding(.vertical, 12)
                 }
@@ -186,7 +194,9 @@ struct NoteEditorView: View {
                 MarkdownEditor(
                     text: binding(\.body), controller: controller,
                     knownTitles: Set(app.notes.values.map { MarkdownStyle.titleKey($0.title) }),
-                    onOpenLink: { app.openLink($0) }
+                    onOpenLink: { app.openLink($0) },
+                    onImages: { app.addInlineImages($0, to: noteID) },
+                    onFiles: { app.addDroppedFiles($0, to: noteID) }
                 )
                 .padding(.horizontal, 24)
             }
@@ -291,9 +301,11 @@ enum Linkify {
     }
 }
 
-/// Minimal Markdown renderer: headings, bullet lists, quotes, code fences and inline styles.
+/// Minimal Markdown renderer: headings, bullet lists, quotes, code fences, inline styles and
+/// inline images (`![alt](attachment:<id>)`, decrypted in memory by `image`).
 struct MarkdownPreview: View {
     let text: String
+    var image: (UUID) -> NSImage? = { _ in nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -316,6 +328,8 @@ struct MarkdownPreview: View {
                         .background(.quaternary, in: .rect(cornerRadius: 6))
                 case .paragraph(let content):
                     inline(content).lineSpacing(4)
+                case .image(let alt, let id):
+                    InlineImageView(alt: alt, image: image(id))
                 }
             }
         }
@@ -324,6 +338,7 @@ struct MarkdownPreview: View {
 
     private enum Block {
         case heading(Int, String), bullet(String), numbered(String, String), quote(String), code(String), paragraph(String), rule
+        case image(alt: String, id: UUID)
     }
 
     private var blocks: [Block] {
@@ -346,7 +361,12 @@ struct MarkdownPreview: View {
             } else if line.hasPrefix("> ") {
                 result.append(.quote(String(line.dropFirst(2))))
             } else if !line.trimmingCharacters(in: .whitespaces).isEmpty {
-                result.append(.paragraph(line))
+                for segment in InlineImages.segments(of: line) {
+                    switch segment {
+                    case .text(let content): result.append(.paragraph(content))
+                    case .image(let alt, let id): result.append(.image(alt: alt, id: id))
+                    }
+                }
             }
         }
         if let lines = code { result.append(.code(lines.joined(separator: "\n"))) }
@@ -361,5 +381,29 @@ struct MarkdownPreview: View {
     private func inline(_ content: String) -> Text {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return Text((try? AttributedString(markdown: content, options: options)) ?? AttributedString(content))
+    }
+}
+
+/// An inline image, shown at its natural size up to the available width.
+private struct InlineImageView: View {
+    let alt: String
+    let image: NSImage?
+
+    var body: some View {
+        if let image {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(maxWidth: min(image.size.width, 900), alignment: .leading)
+                .clipShape(.rect(cornerRadius: 6))
+                .accessibilityLabel(alt)
+                .help(alt)
+        } else {
+            Label(alt.isEmpty ? L10n.tr("A kép nem található") : L10n.tr("A kép nem található: %@", alt), systemImage: "photo.badge.exclamationmark")
+                .font(.callout).foregroundStyle(.secondary)
+                .padding(8)
+                .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 6))
+        }
     }
 }

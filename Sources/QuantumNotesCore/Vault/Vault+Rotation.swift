@@ -195,10 +195,12 @@ extension Vault {
         }
     }
 
-    func verifyCredentials(password: String, clientKey: SymmetricKey) throws {
-        let kek = try KeySchedule.passwordKEK(password: password, clientKey: clientKey, kdf: header.kdf)
-        guard (try? Sealed.open(header.passwordSlot, key: kek, aad: Sealed.aad(kind: .header, id: header.vaultID, label: "slot"))) != nil else {
-            throw VaultError.invalidCredentials
+    /// Checks the password (for password changes, rotation, the KDF upgrade and showing the
+    /// recovery key). Uses the same wrong-password delay as unlocking.
+    public func verifyCredentials(password: String, clientKey: SymmetricKey) throws {
+        var slot = try Self.throttled(integrity.stateDirectory, header.vaultID) {
+            try Self.openPasswordSlot(header: header, password: password, clientKey: clientKey)
         }
+        slot.wipe()
     }
 }

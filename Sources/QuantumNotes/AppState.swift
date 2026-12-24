@@ -407,14 +407,13 @@ final class AppState: ObservableObject {
 
     func revealRecoveryKey(password: String) async {
         guard let vault else { return }
-        let url = vaultURL
         await perform {
             guard var data = try await self.secrets.load(account: SecretAccount.clientKey(vault.header.vaultID), biometric: false, prompt: "") else {
                 throw VaultError.invalidCredentials
             }
             let clientKey = SymmetricKey(data: data)
             data.wipe()
-            _ = try await Task.detached { try Vault.unlock(at: url, password: password, clientKey: clientKey, stateDirectory: Vault.defaultStateDirectory) }.value
+            try await Task.detached { try vault.verifyCredentials(password: password, clientKey: clientKey) }.value
             self.recoveryKeyToShow = RecoveryKey.encode(clientKey)
         }
     }
@@ -500,11 +499,10 @@ final class AppState: ObservableObject {
     /// Splits the recovery key into Shamir shares; any `threshold` of them restore it.
     func splitRecoveryKey(password: String, threshold: Int, count: Int) async {
         guard let vault else { return }
-        let url = vaultURL
         await perform {
             var data = try await self.loadClientKeyData(vault)
             let clientKey = SymmetricKey(data: data)
-            _ = try await Task.detached { try Vault.unlock(at: url, password: password, clientKey: clientKey) }.value
+            try await Task.detached { try vault.verifyCredentials(password: password, clientKey: clientKey) }.value
             defer { data.wipe() }
             self.sharesToShow = try SecretSharing.split(data, threshold: threshold, count: count)
         }

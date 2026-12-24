@@ -240,6 +240,7 @@
 "Törölt címke: %@" = "Törölt címke: %@";
 "Törölt melléklet: %@" = "Törölt melléklet: %@";
 "Törölve: %@" = "Törölve: %@";
+"Túl sok sikertelen próbálkozás. Próbáld újra %lld másodperc múlva." = "Túl sok sikertelen próbálkozás. Próbáld újra %lld másodperc múlva.";
 "Utolsó mentés: %@" = "Utolsó mentés: %@";
 "Verzió" = "Verzió";
 "Vissza" = "Vissza";

@@ -240,6 +240,7 @@
 "Törölt címke: %@" = "Removed tag: %@";
 "Törölt melléklet: %@" = "Removed attachment: %@";
 "Törölve: %@" = "Deleted: %@";
+"Túl sok sikertelen próbálkozás. Próbáld újra %lld másodperc múlva." = "Too many failed attempts. Try again in %lld seconds.";
 "Utolsó mentés: %@" = "Last backup: %@";
 "Verzió" = "Version";
 "Vissza" = "Back";

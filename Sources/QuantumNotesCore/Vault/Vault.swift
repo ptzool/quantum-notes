@@ -92,23 +92,38 @@ public final class Vault: @unchecked Sendable {
         return (vault, clientKey)
     }
 
+    /// With a `stateDirectory`, repeated wrong passwords are delayed (`UnlockThrottle`).
     public static func unlock(
         at directory: URL, password: String, clientKey: SymmetricKey, stateDirectory: URL? = nil
     ) throws -> Vault {
         let header = try readHeader(at: directory)
-        let kek = try KeySchedule.passwordKEK(password: password, clientKey: clientKey, kdf: header.kdf)
-        let masterBytes: Data
-        do {
-            masterBytes = try Sealed.open(header.passwordSlot, key: kek, aad: Sealed.aad(kind: .header, id: header.vaultID, label: "slot"))
-        } catch {
-            throw VaultError.invalidCredentials
+        let masterBytes = try throttled(stateDirectory, header.vaultID) {
+            try openPasswordSlot(header: header, password: password, clientKey: clientKey)
         }
         return try open(directory: directory, header: header, masterKey: SymmetricKey(data: masterBytes), stateDirectory: stateDirectory)
     }
 
+    static func openPasswordSlot(header: VaultHeader, password: String, clientKey: SymmetricKey) throws -> Data {
+        let kek = try KeySchedule.passwordKEK(password: password, clientKey: clientKey, kdf: header.kdf)
+        do {
+            return try Sealed.open(header.passwordSlot, key: kek, aad: Sealed.aad(kind: .header, id: header.vaultID, label: "slot"))
+        } catch {
+            throw VaultError.invalidCredentials
+        }
+    }
+
+    static func throttled<T>(_ stateDirectory: URL?, _ vaultID: UUID, _ attempt: () throws -> T) throws -> T {
+        guard let stateDirectory else { return try attempt() }
+        return try UnlockThrottle(directory: stateDirectory, vaultID: vaultID).guarded(attempt)
+    }
+
     /// Unlock with a master key that was released by the biometric Keychain item.
     public static func unlock(at directory: URL, masterKey: SymmetricKey, stateDirectory: URL? = nil) throws -> Vault {
-        try open(directory: directory, header: readHeader(at: directory), masterKey: masterKey, stateDirectory: stateDirectory)
+        let header = try readHeader(at: directory)
+        let vault = try open(directory: directory, header: header, masterKey: masterKey, stateDirectory: stateDirectory)
+        // Touch ID proved the owner is present: clear the wrong-password counter.
+        if let stateDirectory { UnlockThrottle(directory: stateDirectory, vaultID: header.vaultID).recordSuccess() }
+        return vault
     }
 
     private static func open(

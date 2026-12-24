@@ -240,6 +240,7 @@
 "Törölt címke: %@" = "Entferntes Tag: %@";
 "Törölt melléklet: %@" = "Entfernter Anhang: %@";
 "Törölve: %@" = "Gelöscht: %@";
+"Túl sok sikertelen próbálkozás. Próbáld újra %lld másodperc múlva." = "Zu viele fehlgeschlagene Versuche. Versuche es in %lld Sekunden erneut.";
 "Utolsó mentés: %@" = "Letztes Backup: %@";
 "Verzió" = "Version";
 "Vissza" = "Zurück";

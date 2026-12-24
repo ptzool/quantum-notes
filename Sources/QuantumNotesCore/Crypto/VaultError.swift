@@ -17,6 +17,8 @@ public enum VaultError: LocalizedError, Equatable {
     case invalidShares(String)
     case rotationBlocked(String)
     case invalidImport(String)
+    /// Seconds to wait before the next password attempt.
+    case tooManyAttempts(Int)
 
     public var errorDescription: String? {
         switch self {
@@ -36,6 +38,7 @@ public enum VaultError: LocalizedError, Equatable {
         case .invalidShares(let detail): L10n.tr("Érvénytelen kulcsrészek: %@", L10n.tr(detail))
         case .rotationBlocked(let detail): L10n.tr("A kulcsforgatás nem indítható: %@", L10n.tr(detail))
         case .invalidImport(let detail): L10n.tr("Az importálás nem sikerült: %@", L10n.tr(detail))
+        case .tooManyAttempts(let seconds): L10n.tr("Túl sok sikertelen próbálkozás. Próbáld újra %lld másodperc múlva.", seconds)
         }
     }
 }

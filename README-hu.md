@@ -25,7 +25,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (83 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (88 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 
@@ -55,6 +55,7 @@ Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az a
 - **Automatikus mentés** megadott mappába: időzítve, változás esetén, zároláskor, régi mentések törlésével
 - `qn` parancssori eszköz listázáshoz, kereséshez, megtekintéshez és exportáláshoz
 - Saját alkalmazásikon
+- A felület és a `qn` üzenetei **magyarul, angolul és németül** (a rendszer nyelvét követi, vagy a Beállítások › Általános alatt választható)
 
 ## Roadmap
 
@@ -68,7 +69,7 @@ A részletes, számozott feladatlista a [`.kiro/specs/quantum-notes/tasks.md`](.
 | **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorúbb backup-eredetellenőrzés | következő |
 | **0.5 Adatkezelés** | Szemétkosár visszaállítással, összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian/Joplin mappából, melléklet előnézet memóriából | tervezett |
 | **0.6 Hardver és terjesztés** | Fejlesztői aláírás, App Sandbox, hardened runtime, Secure Enclave (KEM kulcs, kliens kulcs lezárása), notarizálás | tervezett, Apple Developer tanúsítvány kell |
-| **0.65 Nyílt forrás** | Licenc kiválasztása, angol felület (lokalizáció), közreműködési útmutató, CI (`swift test`) | tervezett |
+| **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), licenc kiválasztása, közreműködési útmutató, CI (`swift test`) | folyamatban |
 | **0.7 Minőség** | `AppState` szétválasztása tesztelhető rétegre, `qn` integrációs tesztek, Keychain/Touch ID tesztek aláírt buildben, fuzz tesztek a fájlformátum-olvasókra, nagyobb padding-blokkok | tervezett |
 | **1.0** | Külső biztonsági audit, iOS alkalmazás a Core könyvtárra építve (Secure Enclave, ugyanaz a párosítási folyamat) | cél |
 
@@ -99,6 +100,12 @@ Fejlesztői tanúsítvánnyal aláírva (`SIGN_IDENTITY="Apple Development: ..."
 
 Az alkalmazás ikonját a `swift scripts/make-icon.swift` állítja elő (`Resources/AppIcon.icns`), a build szkript ezt másolja a csomagba.
 
+## Nyelvek
+
+Az alkalmazás a macOS nyelvi sorrendjét követi, és angolra esik vissza. A Beállítások › Általános › Nyelv felülírja (újraindítás után érvényes). A `qn` a `QN_LANG`, majd a `LANG`/`LC_ALL` változót nézi, például `QN_LANG=de build/qn list`.
+
+A fordítások a `Resources/Localization/{hu,en,de}.lproj/Localizable.strings` fájlokban vannak, a kulcs a magyar forrásszöveg. Új nyelvhez másold az `en.lproj` mappát, fordítsd le az értékeket, és vedd fel a kódot az `L10n.supportedLanguages` listába és a `scripts/build-app.sh` `CFBundleLocalizations` tömbjébe. A `swift test` ellenőrzi, hogy minden nyelvben ugyanazok a kulcsok és helyőrzők vannak, és hogy a kódban használt minden `L10n.tr` kulcs le van fordítva.
+
 ## Parancssori eszköz (`qn`)
 
 A `build-app.sh` a `build/qn` fájlt is előállítja. Ugyanazzal a jelszóval és kliens kulccsal old fel, mint az app. A jelszót a terminálon kéri be, nem argumentumból vagy környezeti változóból. A kliens kulcsot a Kulcstárból olvassa, a `--recovery-key` kapcsolóval a helyreállítási kulcsot (vagy annak Shamir-részeit) kéri.
@@ -120,7 +127,7 @@ Az `export` és az `attachment` titkosítatlan fájlt ír a lemezre (`0600` jogo
 - `Sources/QuantumNotes`: SwiftUI alkalmazás.
 - `Sources/qn`: parancssori eszköz.
 - `Tests/QuantumNotesCoreTests`: a Core tesztjei.
-- `Resources`: az alkalmazás ikonja.
+- `Resources`: az alkalmazás ikonja és a fordítások (`Resources/Localization/<nyelv>.lproj/Localizable.strings`).
 - `scripts`: csomagoló és ikongeneráló szkript.
 
 ## Biztonsági modell

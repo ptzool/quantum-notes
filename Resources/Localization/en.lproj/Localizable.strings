@@ -234,6 +234,7 @@
 "Törölt melléklet: %@" = "Removed attachment: %@";
 "Törölve: %@" = "Deleted: %@";
 "Utolsó mentés: %@" = "Last backup: %@";
+"Verzió" = "Version";
 "Vissza" = "Back";
 "Vissza az előző jegyzethez" = "Back to the previous note";
 "Visszaállítod a jegyzetet erre a verzióra?" = "Restore the note to this version?";

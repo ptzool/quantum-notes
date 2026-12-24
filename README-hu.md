@@ -13,6 +13,10 @@
   Mappák, címkék, hivatkozások, előzmények, mellékletek, keresés, automatikus mentés és szinkron titkosított fájlmappán keresztül.
 </p>
 
+## Letöltés
+
+A legfrissebb `QuantumNotes-<verzió>.dmg` a [Releases](https://github.com/ptzool/quantum-notes/releases) oldalon érhető el: nyisd meg, és húzd a **QuantumNotes** ikont az **Applications** mappába (macOS 26+, Apple silicon). A buildek még nincsenek notarizálva, ezért az első indítást a Rendszerbeállítások › Adatvédelem és biztonság › **Megnyitás mindenképp** gombbal kell jóváhagyni. Minden kiadáshoz tartozik `SHA256SUMS.txt` és GitHub build-tanúsítvány, lásd [Kiadások és verziózás](#kiadások-és-verziózás).
+
 ## Cél
 
 Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhelyszolgáltató, a szinkronszolgáltató vagy egy ellopott lemez a támadó kezében van, és amely a ma még nem létező kvantumszámítógépek ellen is felkészült.
@@ -72,7 +76,7 @@ A részletes, számozott feladatlista a [`.kiro/specs/quantum-notes/tasks.md`](.
 | **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorúbb backup-eredetellenőrzés | következő |
 | **0.5 Adatkezelés** | Szemétkosár visszaállítással (kész), összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian mappából, melléklet előnézet memóriából | tervezett |
 | **0.6 Hardver és terjesztés** | Fejlesztői aláírás, App Sandbox, hardened runtime, Secure Enclave (KEM kulcs, kliens kulcs lezárása), notarizálás | tervezett, Apple Developer tanúsítvány kell |
-| **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), licenc kiválasztása, közreműködési útmutató, CI (`swift test`) | folyamatban |
+| **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), CI és kiadások DMG telepítővel (kész), licenc kiválasztása, közreműködési útmutató | folyamatban |
 | **0.7 Minőség** | `AppState` szétválasztása tesztelhető rétegre, `qn` integrációs tesztek, Keychain/Touch ID tesztek aláírt buildben, fuzz tesztek a fájlformátum-olvasókra, nagyobb padding-blokkok | tervezett |
 | **1.0** | Külső biztonsági audit, iOS alkalmazás a Core könyvtárra építve (Secure Enclave, ugyanaz a párosítási folyamat) | cél |
 
@@ -111,6 +115,33 @@ Az alkalmazás ikonját a `swift scripts/make-icon.swift` állítja elő (`Resou
 Az alkalmazás a macOS nyelvi sorrendjét követi, és angolra esik vissza. A Beállítások › Általános › Nyelv felülírja (újraindítás után érvényes). A `qn` a `QN_LANG`, majd a `LANG`/`LC_ALL` változót nézi, például `QN_LANG=de build/qn list`.
 
 A fordítások a `Resources/Localization/{hu,en,de}.lproj/Localizable.strings` fájlokban vannak, a kulcs a magyar forrásszöveg. Új nyelvhez másold az `en.lproj` mappát, fordítsd le az értékeket, és vedd fel a kódot az `L10n.supportedLanguages` listába és a `scripts/build-app.sh` `CFBundleLocalizations` tömbjébe. A `swift test` ellenőrzi, hogy minden nyelvben ugyanazok a kulcsok és helyőrzők vannak, és hogy a kódban használt minden `L10n.tr` kulcs le van fordítva.
+
+## Kiadások és verziózás
+
+A verziók a [szemantikus verziózást](https://semver.org/lang/hu/) követik: `FŐ.MELLÉK.JAVÍTÁS`, előzetes kiadásnál `-beta.1` jellegű utótaggal. A verzió egyetlen forrása a `vX.Y.Z` git tag: a `scripts/build-app.sh` beírja az app `Info.plist` fájljába (a Beállítások › Általános és a Névjegy ablak mutatja) és a `qn --version` kimenetébe. A nem tagre épülő helyi buildek `-dev+<commit>` jelölést kapnak.
+
+**CI** (`.github/workflows/ci.yml`): minden `main` ágra pusholt commitnál és pull requestnél fut GitHub által biztosított macOS 26 gépen: tesztek, app build és csomagolási próba.
+
+**Kiadás** (`.github/workflows/release.yml`): verzió-tag pusholásakor fut.
+
+```sh
+scripts/release.sh 0.5.0          # ellenőrzi a tiszta main ágat, tesztel, buildel, létrehozza a taget
+git push origin main v0.5.0       # elindítja a kiadási workflow-t
+```
+
+A workflow teszteli és buildeli a taget, majd GitHub release-t készít ezekkel a fájlokkal:
+
+| Fájl | Tartalom |
+|---|---|
+| `QuantumNotes-X.Y.Z.dmg` | Telepítő: az appot az Applications mappába kell húzni |
+| `qn-X.Y.Z-macos-arm64.zip` | Parancssori eszköz a fordításaival |
+| `SHA256SUMS.txt` | A két fájl ellenőrzőösszege |
+
+A kiadási jegyzet az előző tag óta írt Conventional Commit üzenetekből készül (`scripts/release-notes.sh`). Az utótagos verziók GitHub pre-release-ként jelennek meg. Minden fájl SLSA build-tanúsítványt kap, ami a `gh attestation verify QuantumNotes-X.Y.Z.dmg --repo ptzool/quantum-notes` paranccsal ellenőrizhető.
+
+**Aláírás és notarizálás** opcionális, és akkor kapcsol be, ha ezek a titkok léteznek (környezet: `release`): `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGN_IDENTITY` (Developer ID Application), notarizáláshoz `NOTARY_KEY_P8_BASE64`, `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` (App Store Connect API kulcs). Nélkülük a kiadás ad-hoc aláírású. A tanúsítvány ideiglenes kulcskarikába kerül, amit a job végén töröl. Ez az ág Developer ID hiányában még nincs kipróbálva (roadmap 0.6).
+
+A workflow-k védelme: az action-ök commit SHA-ra rögzítettek (a Dependabot frissíti őket), az alapértelmezett token jogosultság nélküli, minden job csak azt kéri, ami kell, a checkout nem tartja meg a hitelesítő adatokat, és a kiadás csak pusholt tagre fut, pull requestre soha.
 
 ## Parancssori eszköz (`qn`)
 

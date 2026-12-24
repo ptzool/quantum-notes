@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: the workflow only reads the repository.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (macOS 26)
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # tags and history for the version number
+
+      - name: Select newest Xcode
+        run: scripts/ci-select-xcode.sh
+
+      - name: Run tests
+        run: swift test --parallel
+
+      - name: Build app bundle (ad-hoc signed)
+        run: scripts/build-app.sh
+
+      - name: Package (smoke test)
+        run: |
+          scripts/package-release.sh
+          build/qn --version
+
+      - name: Lint shell scripts
+        run: |
+          for script in scripts/*.sh; do bash -n "$script"; done

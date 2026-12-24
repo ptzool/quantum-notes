@@ -59,3 +59,6 @@ vault.json
 *.log
 *.crash
 *.ips
+
+# Release assets (scripts/package-release.sh)
+dist/

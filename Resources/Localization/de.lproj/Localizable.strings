@@ -234,6 +234,7 @@
 "Törölt melléklet: %@" = "Entfernter Anhang: %@";
 "Törölve: %@" = "Gelöscht: %@";
 "Utolsó mentés: %@" = "Letztes Backup: %@";
+"Verzió" = "Version";
 "Vissza" = "Zurück";
 "Vissza az előző jegyzethez" = "Zurück zur vorherigen Notiz";
 "Visszaállítod a jegyzetet erre a verzióra?" = "Notiz auf diese Version zurücksetzen?";

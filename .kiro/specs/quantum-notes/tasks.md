@@ -66,6 +66,7 @@
 - [x] Előzmény-visszaállítás megerősítéssel, a felülírt állapot megőrzésével és „új jegyzetként” móddal
 - [x] Automatikus mentés megadott mappába (időzítés, megőrzési szám, zároláskori mentés)
 - [x] Alkalmazásikon (`scripts/make-icon.swift`)
+- [x] CI/CD: GitHub Actions (tesztek minden pushra és PR-ra), kiadás verzió-tagre DMG telepítővel, `qn` zip-pel, ellenőrzőösszegekkel és build-tanúsítvánnyal; szemantikus verziózás git tagekből
 - [x] Lokalizáció: magyar, angol, német (`Resources/Localization`, `L10n`, nyelvválasztó, `qn` is), teljességét teszt ellenőrzi
 - [x] 18a. Képek a jegyzet szövegében (beillesztés, húzás, beszúrás; előnézet memóriából, `qn export` átírja a hivatkozást)
 - [ ] 18b. Egyéb mellékletek (PDF) előnézete memóriából

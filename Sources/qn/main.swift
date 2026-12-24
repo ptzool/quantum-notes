@@ -213,6 +213,10 @@ func parseVaultPath(_ args: inout [String]) -> URL {
 
 func run() async throws {
     var args = Array(CommandLine.arguments.dropFirst())
+    if args.first == "--version" || args.first == "version" {
+        print("qn \(AppVersion.display)")
+        return
+    }
     let vaultPath = parseVaultPath(&args)
     let forceRecovery = args.contains("--recovery-key")
     args.removeAll { $0 == "--recovery-key" }

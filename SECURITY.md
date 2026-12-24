@@ -14,6 +14,17 @@ Use GitHub's private vulnerability reporting for this repository (Security tab, 
 
 You can expect an acknowledgement and a first assessment; fixes for confirmed issues are released before details are made public.
 
+## Verifying a release
+
+Each GitHub release lists SHA-256 checksums and carries a build provenance attestation created by the release workflow:
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+gh attestation verify QuantumNotes-X.Y.Z.dmg --repo ptzool/quantum-notes
+```
+
+Only download releases from this repository's Releases page.
+
 ## Scope
 
 In scope: the vault format and cryptography (`Sources/QuantumNotesCore`), the app (`Sources/QuantumNotes`), the `qn` tool, and the build scripts.

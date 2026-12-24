@@ -6,6 +6,17 @@ import Foundation
 /// when a table has no entry. Translations live in `Resources/Localization/<lang>.lproj`.
 /// In the app these are part of the main bundle. The command-line tool finds them in a
 /// `Localization` folder next to the executable, or in the folder named by `QN_LOCALIZATION`.
+/// Version of the running build, from the Info.plist that `scripts/build-app.sh` writes into the
+/// app bundle and embeds into the executables. "dev" for plain `swift build` / `swift run`.
+public enum AppVersion {
+    public static var display: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["QNVersion"] as? String ?? info["CFBundleShortVersionString"] as? String ?? "dev"
+        let build = info["CFBundleVersion"] as? String
+        return build.map { "\(version) (\($0))" } ?? version
+    }
+}
+
 public enum L10n {
     public static let supportedLanguages = ["hu", "en", "de"]
     public static let fallbackLanguage = "en"

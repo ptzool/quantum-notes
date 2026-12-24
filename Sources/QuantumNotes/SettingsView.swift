@@ -47,6 +47,9 @@ private struct GeneralSettings: View {
             Toggle("Jegyzetek előzményeinek rögzítése", isOn: $app.recordHistory)
             Text("A módosítások verziói a jegyzettel együtt, titkosítva tárolódnak. Kikapcsolva a meglévő előzmények megmaradnak, újak nem keletkeznek. Az oldalsó panelt az eszköztár óra gombjával lehet megnyitni.")
                 .font(.caption).foregroundStyle(.secondary)
+            LabeledContent("Verzió") {
+                Text(AppVersion.display).textSelection(.enabled)
+            }
             LabeledContent("Széf helye") {
                 Text(app.vaultURL.path).font(.callout.monospaced()).lineLimit(2).textSelection(.enabled)
             }

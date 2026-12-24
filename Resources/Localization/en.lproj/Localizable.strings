@@ -23,6 +23,7 @@
 "A jegyzet előzményeinek megjelenítése oldalt" = "Show the note history in a side panel";
 "A jelszó legalább %lld karakter legyen." = "The password must be at least %lld characters long.";
 "A jelszó megváltozott." = "The password was changed.";
+"A jelszó-kulcsszármaztatás frissítve: %@" = "Password key derivation upgraded: %@";
 "A kuka üres" = "The trash is empty";
 "A kukában lévő jegyzetek %lld nap után véglegesen törlődnek." = "Notes in the trash are deleted permanently after %lld days.";
 "A kukában lévő jegyzetek az ürítésig megmaradnak." = "Notes stay in the trash until you empty it.";
@@ -47,6 +48,7 @@
 "Add meg a jelszavad a jegyzetek feloldásához." = "Enter your password to unlock your notes.";
 "Add mindegyik részt más-más embernek vagy helyre. A megadott számú rész együtt visszaállítja a kulcsot, kevesebb semmit sem árul el róla. Visszaállításkor a részeket soronként illeszd a helyreállítási kulcs mezőbe." = "Give each share to a different person or place. The required number of shares together restore the key; fewer reveal nothing about it. To restore, paste the shares into the recovery key field, one per line.";
 "Alapértelmezett szín" = "Default color";
+"Argon2id" = "Argon2id";
 "Automatikus mentés" = "Automatic backup";
 "Automatikus zárolás" = "Auto-lock";
 "Az azonosító nem egyértelmű (%lld találat)." = "The ID is ambiguous (%lld matches).";
@@ -80,6 +82,7 @@
 "Eszköz-regisztráció sikertelen: %@" = "Device enrollment failed: %@";
 "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani." = "This is the 256-bit client key. Together with your password it is required to open the vault on a new device or after the keychain is lost. Print it or store it offline in a safe place. Nobody can recreate it for you.";
 "Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza." = "This note is in the trash (%@). Restore it to edit.";
+"Ez a széf még a régi PBKDF2 eljárást használja. Az Argon2id sokkal drágábbá teszi a jelszó próbálgatását videókártyán. A frissítés a jelszót és a jegyzeteket nem változtatja meg; a jelszócsere is automatikusan frissít." = "This vault still uses the older PBKDF2. Argon2id makes guessing the password on graphics cards far more expensive. Upgrading does not change the password or the notes; changing the password also upgrades automatically.";
 "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről." = "This device does not have a client key for this vault yet. Enter the recovery key, or ask for approval from a device that is already unlocked.";
 "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@" = "WARNING: %lld notes will be written to disk unencrypted: %@";
 "Feloldás" = "Unlock";
@@ -88,6 +91,7 @@
 "Figyelem: %lld fájl nem olvasható." = "Warning: %lld files cannot be read.";
 "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Warning: the signer of the restored backup does not match this vault’s key. The backup does not come from this vault.";
 "Folytatáshoz írd be: igen " = "To continue, type: yes ";
+"Frissítés Argon2id-re" = "Upgrade to Argon2id";
 "Félkövér (**)" = "Bold (**)";
 "Fő kulcs cseréje" = "Replace master key";
 "Fő kulcs cseréje (mindent újratitkosít)…" = "Replace master key (re-encrypts everything)…";
@@ -128,13 +132,16 @@
 "Jegyzetek előzményeinek rögzítése" = "Record note history";
 "Jegyzetek feloldása" = "Unlock notes";
 "Jegyzetek rendezése" = "Sort notes";
+"Jelenlegi" = "Current";
 "Jelenlegi jelszó" = "Current password";
 "Jelszó" = "Password";
 "Jelszó (min. 12 karakter)" = "Password (at least 12 characters)";
+"Jelszó a frissítéshez" = "Password for the upgrade";
 "Jelszó a megjelenítéshez" = "Password to show the key";
 "Jelszó a művelethez" = "Password for this action";
 "Jelszó módosítása" = "Change password";
 "Jelszó újra" = "Repeat password";
+"Jelszó-kulcsszármaztatás" = "Password key derivation";
 "Jelszó: " = "Password: ";
 "Joplin import (%@)" = "Joplin import (%@)";
 "Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába." = "Joplin import finished: %lld notes, %lld folders, %lld attachments into “%@”.";

@@ -72,7 +72,7 @@ private func edited(_ note: Note, body: String, at offset: TimeInterval) -> Note
     @Test func vaultKeepsRevisionsAndOldNotesStillDecode() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-hist-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: "correct horse 7 battery")
+        let (vault, clientKey) = try Vault.create(at: dir, password: "correct horse 7 battery", kdf: .testing)
         var note = Note(title: "T", body: "egy", createdAt: t0, modifiedAt: t0)
         note = try vault.save(note)
         note.body = "kettő"
@@ -120,7 +120,7 @@ private func edited(_ note: Note, body: String, at offset: TimeInterval) -> Note
     @Test func restoreKeepsTheReplacedStateAsOwnRevision() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-rest-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: "correct horse 7 battery")
+        let (vault, _) = try Vault.create(at: dir, password: "correct horse 7 battery", kdf: .testing)
         var note = try vault.save(Note(title: "T", body: "első", createdAt: t0, modifiedAt: t0))
         note.body = "második, még az első ablakon belül"
         note.modifiedAt = t0.addingTimeInterval(30)
@@ -144,7 +144,7 @@ private func edited(_ note: Note, body: String, at offset: TimeInterval) -> Note
     @Test func restoreUnknownRevisionFails() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-rest-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: "correct horse 7 battery")
+        let (vault, _) = try Vault.create(at: dir, password: "correct horse 7 battery", kdf: .testing)
         let note = try vault.save(Note(title: "T", body: "x", createdAt: t0, modifiedAt: t0))
         #expect(throws: VaultError.notFound) { try vault.restoreRevision(UUID(), in: note.id) }
     }
@@ -190,7 +190,7 @@ private func edited(_ note: Note, body: String, at offset: TimeInterval) -> Note
     @Test func iconAndLevelSurviveSaveAndClamp() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-fs-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: "correct horse 7 battery")
+        let (vault, clientKey) = try Vault.create(at: dir, password: "correct horse 7 battery", kdf: .testing)
         let folder = Folder(name: "Munka", icon: "briefcase", level: 99, color: "teal")
         #expect(folder.level == Folder.maxLevel)
         try vault.save(folder)
@@ -273,7 +273,7 @@ private func edited(_ note: Note, body: String, at offset: TimeInterval) -> Note
     @Test func positionIsStoredWithoutNewHistory() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-mo-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: "correct horse 7 battery")
+        let (vault, clientKey) = try Vault.create(at: dir, password: "correct horse 7 battery", kdf: .testing)
         var note = Note(title: "T", body: "x", createdAt: t0, modifiedAt: t0)
         note = try vault.save(note)
         let revisionsBefore = note.revisions.count

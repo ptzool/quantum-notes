@@ -13,7 +13,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func tamperedKDFParametersAreRejectedNotExecuted() throws {
         let dir = temp("qn-hd")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (_, clientKey) = try Vault.create(at: dir, password: password)
+        let (_, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         var header = try Vault.readHeader(at: dir)
 
         for iterations in [Int.max, Int(UInt32.max) + 1, Vault.maximumIterations + 1] {
@@ -48,7 +48,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func archiveWithBadPathWritesNothing() throws {
         let dir = temp("qn-hd"), archive = temp("qn-hd-bk"), target = temp("qn-hd-out")
         defer { for url in [dir, archive, target] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         try vault.save(Note(title: "t"))
         try BackupArchive.export(vault: vault, to: archive)
 

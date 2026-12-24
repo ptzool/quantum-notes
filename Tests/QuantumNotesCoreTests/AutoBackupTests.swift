@@ -12,7 +12,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func writesRestorableBackupAndPrunesOldOnes() throws {
         let dir = temp("qn-ab"), target = temp("qn-ab-out"), restored = temp("qn-ab-rs")
         defer { for url in [dir, target, restored] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let note = try vault.save(Note(title: "Mentett", body: "tartalom"))
 
         let start = Date(timeIntervalSince1970: 1_700_000_000)
@@ -32,7 +32,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func sameSecondBackupsDoNotOverwrite() throws {
         let dir = temp("qn-ab"), target = temp("qn-ab-out")
         defer { for url in [dir, target] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         let first = try AutoBackup.run(vault: vault, to: target, keep: 10, now: now)
         let second = try AutoBackup.run(vault: vault, to: target, keep: 10, now: now)
@@ -43,7 +43,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func pruningNeverTouchesOtherFiles() throws {
         let dir = temp("qn-ab"), target = temp("qn-ab-out")
         defer { for url in [dir, target] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         try Vault.createDirectory(target)
         let manual = target.appendingPathComponent("QuantumNotes-2026-01-01.qnbackup")
         let other = target.appendingPathComponent("fontos.txt")
@@ -59,7 +59,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func folderInsideTheVaultIsRejected() throws {
         let dir = temp("qn-ab")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         #expect(throws: VaultError.self) { try AutoBackup.run(vault: vault, to: dir.appendingPathComponent("backups"), keep: 3) }
         #expect(AutoBackup.isInside(dir.appendingPathComponent("a/b"), of: dir))
         #expect(!AutoBackup.isInside(dir.deletingLastPathComponent().appendingPathComponent("elsewhere"), of: dir))
@@ -68,7 +68,7 @@ private func temp(_ prefix: String) -> URL {
     @Test func changeSequenceTracksWrites() throws {
         let dir = temp("qn-ab")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         let before = vault.changeSequence
         try vault.save(Note(title: "x"))
         #expect(vault.changeSequence > before)

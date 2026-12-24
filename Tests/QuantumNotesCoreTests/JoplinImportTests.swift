@@ -86,7 +86,7 @@ private struct Sample {
         let export = temp("joplin-raw"), dir = temp("qn-jop")
         defer { for url in [export, dir] { try? FileManager.default.removeItem(at: url) } }
         try Sample().write(to: export)
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
 
         let summary = try JoplinImporter.run(from: export, into: vault, rootFolderName: "Joplin")
         try checkImported(vault, summary)
@@ -108,7 +108,7 @@ private struct Sample {
             #expect(tar.terminationStatus == 0)
 
             try? FileManager.default.removeItem(at: dir)
-            let (vault, _) = try Vault.create(at: dir, password: password)
+            let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
             try checkImported(vault, try JoplinImporter.run(from: archive, into: vault, rootFolderName: "Joplin"))
         }
     }
@@ -118,7 +118,7 @@ private struct Sample {
         defer { for url in [junk, dir, empty] { try? FileManager.default.removeItem(at: url) } }
         try Data(repeating: 7, count: 2048).write(to: junk)
         try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         #expect(throws: VaultError.self) { try JoplinImporter.run(from: junk, into: vault, rootFolderName: "Joplin") }
         #expect(throws: VaultError.self) { try JoplinImporter.run(from: empty, into: vault, rootFolderName: "Joplin") }
         #expect(vault.folders.isEmpty && vault.notes.isEmpty)

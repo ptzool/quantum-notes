@@ -74,7 +74,7 @@ private func files(in directory: URL, suffix: String? = nil) -> [String] {
     private func makeVault() throws -> (dir: URL, state: URL, vault: Vault, clientKey: SymmetricKey, note: Note, attachment: AttachmentRef) {
         let dir = tempURL("qn-rot")
         let state = tempURL("qn-rot-state")
-        let (vault, clientKey) = try Vault.create(at: dir, password: password, stateDirectory: state)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, stateDirectory: state, kdf: .testing)
         let attachment = try vault.addAttachment(data: Data("melléklet".utf8), fileName: "a.txt")
         let note = Note(title: "Cím", body: "törzs", attachments: [attachment])
         try vault.save(note)

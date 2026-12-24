@@ -10,8 +10,14 @@ let package = Package(
         .executable(name: "QuantumNotes", targets: ["QuantumNotes"]),
     ],
     targets: [
+        // Argon2 reference implementation (unmodified, see Sources/CArgon2/VENDORED.txt).
+        .target(
+            name: "CArgon2",
+            exclude: ["LICENSE", "VENDORED.txt"]
+        ),
         .target(
             name: "QuantumNotesCore",
+            dependencies: ["CArgon2"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(

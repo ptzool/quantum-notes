@@ -42,7 +42,7 @@ extension Vault {
         let headerData: Data
         do {
             entries = try stageReencrypted(newKey: newKey, progress: progress)
-            let kdf = KDFParams(algorithm: KDFParams.pbkdf2, iterations: Self.defaultIterations, salt: KeySchedule.randomBytes(32))
+            let kdf = KDFParams.recommended()
             newHeader = try Self.makeHeader(
                 vaultID: header.vaultID, createdAt: header.createdAt, kdf: kdf,
                 password: password, clientKey: clientKey, masterKey: newKey
@@ -180,7 +180,7 @@ extension Vault {
     /// those devices must be paired again.
     public func rotateClientKey(password: String, currentClientKey: SymmetricKey, newClientKey: SymmetricKey) throws {
         try verifyCredentials(password: password, clientKey: currentClientKey)
-        let kdf = KDFParams(algorithm: KDFParams.pbkdf2, iterations: Self.defaultIterations, salt: KeySchedule.randomBytes(32))
+        let kdf = KDFParams.recommended()
         let updated = try Self.makeHeader(
             vaultID: header.vaultID, createdAt: header.createdAt, kdf: kdf,
             password: password, clientKey: newClientKey, masterKey: masterKey

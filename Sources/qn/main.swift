@@ -66,7 +66,7 @@ func openVault(path: URL, forceRecoveryKey: Bool) async throws -> Vault {
 }
 
 func resolveNote(_ prefix: String, in vault: Vault) throws -> Note {
-    let matches = vault.notes.values.filter { !$0.isTrashed }.filter { $0.id.uuidString.lowercased().hasPrefix(prefix.lowercased()) }
+    let matches = liveNotes(vault).filter { $0.id.uuidString.lowercased().hasPrefix(prefix.lowercased()) }
     guard let first = matches.first else { throw CLIError(L10n.tr("Nincs ilyen jegyzet: %@", prefix)) }
     guard matches.count == 1 else { throw CLIError(L10n.tr("Az azonosító nem egyértelmű (%lld találat).", matches.count)) }
     return first
@@ -88,8 +88,11 @@ let dateFormat = Date.ISO8601FormatStyle()
 
 func shortID(_ note: Note) -> String { String(note.id.uuidString.prefix(8)).lowercased() }
 
+/// Notes that are not in the trash; `qn` never shows trashed notes.
+func liveNotes(_ vault: Vault) -> [Note] { vault.notes.values.filter { !$0.isTrashed } }
+
 func commandList(_ vault: Vault) {
-    for note in vault.notes.values.filter { !$0.isTrashed }.sorted(by: { $0.modifiedAt > $1.modifiedAt }) {
+    for note in liveNotes(vault).sorted(by: { $0.modifiedAt > $1.modifiedAt }) {
         let folder = folderPath(note.folderID, in: vault)
         let tags = note.tags.map { "#\($0)" }.joined(separator: " ")
         print([shortID(note), note.modifiedAt.formatted(dateFormat), folder.isEmpty ? "-" : folder, note.displayTitle, tags].joined(separator: "\t"))
@@ -116,14 +119,14 @@ func commandSearch(_ vault: Vault, _ args: [String]) throws {
     while let arg = iterator.next() {
         if arg == "--tag" { tag = iterator.next().map(Tag.normalize) } else { terms.append(arg) }
     }
-    let index = SearchIndex(notes: vault.notes.values.filter { !$0.isTrashed })
+    let index = SearchIndex(notes: liveNotes(vault))
     for id in index.search(query: terms.joined(separator: " "), tag: tag) {
         if let note = vault.notes[id] { print("\(shortID(note))\t\(note.displayTitle)") }
     }
 }
 
 func commandTags(_ vault: Vault) {
-    let counts = Dictionary(grouping: vault.notes.values.filter { !$0.isTrashed }.flatMap(\.tags), by: { $0 }).mapValues(\.count)
+    let counts = Dictionary(grouping: liveNotes(vault).flatMap(\.tags), by: { $0 }).mapValues(\.count)
     for (tag, count) in counts.sorted(by: { $0.key < $1.key }) { print("\(tag)\t\(count)") }
 }
 
@@ -191,11 +194,11 @@ func commandExport(_ vault: Vault, _ args: [String]) throws {
         throw CLIError(L10n.tr("A célmappa nem üres: %@", root.path))
     }
     if !args.contains("--yes") {
-        printError(L10n.tr("FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@", vault.notes.values.filter { !$0.isTrashed }.count, root.path))
+        printError(L10n.tr("FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@", liveNotes(vault).count, root.path))
         guard (try prompt(L10n.tr("Folytatáshoz írd be: igen "))) == L10n.tr("igen") else { throw CLIError(L10n.tr("Megszakítva.")) }
     }
-    for note in vault.notes.values.filter { !$0.isTrashed } { try exportNote(note, vault: vault, to: root) }
-    printError(L10n.tr("%lld jegyzet exportálva: %@", vault.notes.values.filter { !$0.isTrashed }.count, root.path))
+    for note in liveNotes(vault) { try exportNote(note, vault: vault, to: root) }
+    printError(L10n.tr("%lld jegyzet exportálva: %@", liveNotes(vault).count, root.path))
 }
 
 func parseVaultPath(_ args: inout [String]) -> URL {

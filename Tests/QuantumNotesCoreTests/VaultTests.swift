@@ -24,7 +24,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func createUnlockRoundTrip() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let folder = Folder(name: "Munka")
         try vault.save(folder)
         let note = Note(title: "Árvíztűrő", body: "titkos törzs", folderID: folder.id, tags: ["egy", "ketto"])
@@ -39,7 +39,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func nothingOnDiskIsPlaintext() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         let secret = "SUPERSECRETMARKER"
         let ref = try vault.addAttachment(data: Data(secret.utf8), fileName: "\(secret).txt")
         try vault.save(Note(title: secret, body: secret, tags: [secret], attachments: [ref]))
@@ -54,7 +54,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func wrongPasswordOrClientKeyFails() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (_, clientKey) = try Vault.create(at: dir, password: password)
+        let (_, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         #expect(throws: VaultError.invalidCredentials) {
             try Vault.unlock(at: dir, password: "wrong password 123", clientKey: clientKey)
         }
@@ -66,7 +66,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func tamperedNoteIsRejected() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let note = Note(title: "x", body: "y")
         try vault.save(note)
         let file = dir.appendingPathComponent("notes/\(note.id.uuidString).qn")
@@ -82,7 +82,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func swappedNoteFilesAreRejected() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let first = Note(title: "a", body: "1"), second = Note(title: "b", body: "2")
         try vault.save(first); try vault.save(second)
         let url1 = dir.appendingPathComponent("notes/\(first.id.uuidString).qn")
@@ -97,7 +97,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func attachmentsRoundTripAndDelete() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         let payload = Data((0..<10_000).map { UInt8($0 % 251) })
         let ref = try vault.addAttachment(data: payload, fileName: "/tmp/../evil/report.pdf")
         #expect(ref.fileName == "report.pdf")
@@ -112,7 +112,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func changePasswordKeepsData() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let note = Note(title: "keep", body: "me")
         try vault.save(note)
         try vault.changePassword(current: password, new: "another Strong pass 9", clientKey: clientKey)
@@ -127,7 +127,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func masterKeyUnlockForBiometricPath() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         try vault.save(Note(title: "t"))
         let reopened = try Vault.unlock(at: dir, masterKey: SymmetricKey(data: vault.masterKeyBytes()))
         #expect(reopened.notes.count == 1)
@@ -139,7 +139,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func folderDeleteReparentsAndRejectsCycles() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         let parent = Folder(name: "p"), child = Folder(name: "c", parentID: parent.id)
         try vault.save(parent); try vault.save(child)
         var cyclic = parent
@@ -156,7 +156,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func syncPicksUpExternalChanges() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vaultA, clientKey) = try Vault.create(at: dir, password: password)
+        let (vaultA, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let vaultB = try Vault.unlock(at: dir, password: password, clientKey: clientKey)
         let note = Note(title: "from A")
         try vaultA.save(note)
@@ -173,7 +173,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func exportRestoreAndSignature() throws {
         let dir = tempDirectory(), restored = tempDirectory(), archive = tempDirectory()
         defer { for url in [dir, restored, archive] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let ref = try vault.addAttachment(data: Data("pdf".utf8), fileName: "a.pdf")
         let note = Note(title: "backup me", attachments: [ref])
         try vault.save(note)
@@ -189,7 +189,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func tamperedBackupIsRejected() throws {
         let dir = tempDirectory(), restored = tempDirectory(), archive = tempDirectory()
         defer { for url in [dir, restored, archive] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         try vault.save(Note(title: "x"))
         try BackupArchive.export(vault: vault, to: archive)
         var data = try Data(contentsOf: archive)
@@ -202,7 +202,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func truncatedBackupIsRejected() throws {
         let dir = tempDirectory(), restored = tempDirectory(), archive = tempDirectory()
         defer { for url in [dir, restored, archive] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password)
+        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
         try BackupArchive.export(vault: vault, to: archive)
         let data = try Data(contentsOf: archive)
         try data.prefix(data.count / 2).write(to: archive)
@@ -228,7 +228,7 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func approvalThroughVaultFolder() throws {
         let dir = tempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         let (record, material) = try DeviceEnrollment.createRequest(deviceName: "iPad")
         try Vault.writeDeviceRecord(record, to: dir)
         #expect(vault.pendingDevices().map(\.id) == [record.id])

@@ -38,6 +38,9 @@ final class AppState: ObservableObject {
     @Published var enrollmentFingerprint: String?
     @Published var unreadableCount = 0
     @Published var integrityIssues: [IntegrityIssue] = []
+    /// Password KDF of the open vault, for the security settings.
+    @Published var kdfDescription = ""
+    @Published var kdfOutdated = false
     @Published var vaultURL: URL
     @Published private(set) var backStack: [UUID] = []
     @Published var collapsedFolders: Set<UUID> = []
@@ -308,6 +311,8 @@ final class AppState: ObservableObject {
 
     private func attach(_ vault: Vault) {
         vault.recordsHistory = recordHistory
+        kdfDescription = vault.header.kdf.displayName
+        kdfOutdated = vault.header.kdf.isOutdated
         self.vault = vault
         header = vault.header
         biometricEnabled = UserDefaults.standard.bool(forKey: Keys.biometric(vault.header.vaultID))
@@ -423,7 +428,25 @@ final class AppState: ObservableObject {
             let clientKey = SymmetricKey(data: data)
             data.wipe()
             try await Task.detached { try vault.changePassword(current: current, new: new, clientKey: clientKey) }.value
+            self.header = vault.header
+            self.kdfDescription = vault.header.kdf.displayName
+            self.kdfOutdated = vault.header.kdf.isOutdated
             self.infoMessage = L10n.tr("A jelszó megváltozott.")
+        }
+    }
+
+    /// Moves an older vault's password slot to Argon2id without changing the password.
+    func upgradeKDF(password: String) async {
+        guard let vault else { return }
+        await perform {
+            var data = try await self.loadClientKeyData(vault)
+            let clientKey = SymmetricKey(data: data)
+            data.wipe()
+            try await Task.detached { try vault.upgradeKDF(password: password, clientKey: clientKey) }.value
+            self.header = vault.header
+            self.kdfDescription = vault.header.kdf.displayName
+            self.kdfOutdated = vault.header.kdf.isOutdated
+            self.infoMessage = L10n.tr("A jelszó-kulcsszármaztatás frissítve: %@", vault.header.kdf.displayName)
         }
     }
 
@@ -540,7 +563,7 @@ final class AppState: ObservableObject {
         let sequence = vault.changeSequence
         Task {
             do {
-                try await Task.detached { try AutoBackup.run(vault: vault, to: directory, keep: keep) }.value
+                _ = try await Task.detached { try AutoBackup.run(vault: vault, to: directory, keep: keep) }.value
                 lastBackupDate = Date()
                 UserDefaults.standard.set(lastBackupDate, forKey: Keys.lastBackup)
                 backedUpSequence = sequence

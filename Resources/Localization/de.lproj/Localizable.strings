@@ -23,6 +23,7 @@
 "A jegyzet előzményeinek megjelenítése oldalt" = "Verlauf der Notiz in einer Seitenleiste anzeigen";
 "A jelszó legalább %lld karakter legyen." = "Das Passwort muss mindestens %lld Zeichen lang sein.";
 "A jelszó megváltozott." = "Das Passwort wurde geändert.";
+"A jelszó-kulcsszármaztatás frissítve: %@" = "Passwort-Schlüsselableitung aktualisiert: %@";
 "A kuka üres" = "Der Papierkorb ist leer";
 "A kukában lévő jegyzetek %lld nap után véglegesen törlődnek." = "Notizen im Papierkorb werden nach %lld Tagen endgültig gelöscht.";
 "A kukában lévő jegyzetek az ürítésig megmaradnak." = "Notizen bleiben im Papierkorb, bis du ihn leerst.";
@@ -47,6 +48,7 @@
 "Add meg a jelszavad a jegyzetek feloldásához." = "Gib dein Passwort ein, um deine Notizen zu entsperren.";
 "Add mindegyik részt más-más embernek vagy helyre. A megadott számú rész együtt visszaállítja a kulcsot, kevesebb semmit sem árul el róla. Visszaállításkor a részeket soronként illeszd a helyreállítási kulcs mezőbe." = "Gib jeden Teil einer anderen Person oder an einen anderen Ort. Die erforderliche Anzahl von Teilen stellt den Schlüssel wieder her, weniger verraten nichts darüber. Zum Wiederherstellen fügst du die Teile zeilenweise in das Feld für den Wiederherstellungsschlüssel ein.";
 "Alapértelmezett szín" = "Standardfarbe";
+"Argon2id" = "Argon2id";
 "Automatikus mentés" = "Automatisches Backup";
 "Automatikus zárolás" = "Automatisch sperren";
 "Az azonosító nem egyértelmű (%lld találat)." = "Die ID ist nicht eindeutig (%lld Treffer).";
@@ -80,6 +82,7 @@
 "Eszköz-regisztráció sikertelen: %@" = "Geräteregistrierung fehlgeschlagen: %@";
 "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani." = "Dies ist der 256-Bit-Client-Schlüssel. Zusammen mit deinem Passwort wird er benötigt, um den Tresor auf einem neuen Gerät oder nach einem Verlust des Schlüsselbunds zu öffnen. Drucke ihn aus oder bewahre ihn offline an einem sicheren Ort auf. Niemand kann ihn für dich neu erzeugen.";
 "Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza." = "Diese Notiz liegt im Papierkorb (%@). Stelle sie wieder her, um sie zu bearbeiten.";
+"Ez a széf még a régi PBKDF2 eljárást használja. Az Argon2id sokkal drágábbá teszi a jelszó próbálgatását videókártyán. A frissítés a jelszót és a jegyzeteket nem változtatja meg; a jelszócsere is automatikusan frissít." = "Dieser Tresor verwendet noch das ältere PBKDF2. Argon2id macht das Erraten des Passworts auf Grafikkarten deutlich teurer. Die Aktualisierung ändert weder das Passwort noch die Notizen; ein Passwortwechsel aktualisiert ebenfalls automatisch.";
 "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről." = "Auf diesem Gerät gibt es noch keinen Client-Schlüssel für diesen Tresor. Gib den Wiederherstellungsschlüssel ein oder bitte ein bereits entsperrtes Gerät um Genehmigung.";
 "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@" = "ACHTUNG: %lld Notizen werden unverschlüsselt auf die Festplatte geschrieben: %@";
 "Feloldás" = "Entsperren";
@@ -88,6 +91,7 @@
 "Figyelem: %lld fájl nem olvasható." = "Achtung: %lld Dateien sind nicht lesbar.";
 "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Achtung: Der Signierer des wiederhergestellten Backups stimmt nicht mit dem Schlüssel dieses Tresors überein. Das Backup stammt nicht aus diesem Tresor.";
 "Folytatáshoz írd be: igen " = "Zum Fortfahren eingeben: ja ";
+"Frissítés Argon2id-re" = "Auf Argon2id aktualisieren";
 "Félkövér (**)" = "Fett (**)";
 "Fő kulcs cseréje" = "Hauptschlüssel austauschen";
 "Fő kulcs cseréje (mindent újratitkosít)…" = "Hauptschlüssel austauschen (verschlüsselt alles neu)…";
@@ -128,13 +132,16 @@
 "Jegyzetek előzményeinek rögzítése" = "Notizverlauf aufzeichnen";
 "Jegyzetek feloldása" = "Notizen entsperren";
 "Jegyzetek rendezése" = "Notizen sortieren";
+"Jelenlegi" = "Aktuell";
 "Jelenlegi jelszó" = "Aktuelles Passwort";
 "Jelszó" = "Passwort";
 "Jelszó (min. 12 karakter)" = "Passwort (mindestens 12 Zeichen)";
+"Jelszó a frissítéshez" = "Passwort für die Aktualisierung";
 "Jelszó a megjelenítéshez" = "Passwort zum Anzeigen";
 "Jelszó a művelethez" = "Passwort für die Aktion";
 "Jelszó módosítása" = "Passwort ändern";
 "Jelszó újra" = "Passwort wiederholen";
+"Jelszó-kulcsszármaztatás" = "Passwort-Schlüsselableitung";
 "Jelszó: " = "Passwort: ";
 "Joplin import (%@)" = "Joplin-Import (%@)";
 "Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába." = "Joplin-Import abgeschlossen: %lld Notizen, %lld Ordner, %lld Anhänge in „%@“.";

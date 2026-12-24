@@ -8,7 +8,7 @@ private let password = "correct horse 7 battery"
 @Suite struct TrashTests {
     private func makeVault() throws -> (dir: URL, vault: Vault, clientKey: SymmetricKey) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-trash-\(UUID().uuidString)")
-        let (vault, clientKey) = try Vault.create(at: dir, password: password)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         return (dir, vault, clientKey)
     }
 

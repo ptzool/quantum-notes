@@ -1,0 +1,19 @@
+Argon2 reference implementation, https://github.com/P-H-C/phc-winner-argon2 tag 20190702.
+Files are unmodified; each was checked against the upstream git blob hash.
+License: CC0 1.0 or Apache 2.0 (see LICENSE). Refresh with scripts/vendor-argon2.py.
+
+SHA-256  file  (origin)
+220f8736a89ff51c92ef3d497f413b48e6cf1df3d6278bc909c6308c78e1718e  LICENSE  (upstream LICENSE, git fa611f7ac85c03ce552e0e8e65562f9b130ca2ba)
+df20cb726a2fe6bccc736b81ea0d86219766a0d17f1794c19e048a34830ca1cc  include/argon2.h  (upstream include/argon2.h, git fc8682c2db42cca91cd21c97b77bb34b1b989a6d)
+72a93deebc5fd76bec0c6d300a2d92b500fb354b26babbddbc6d8b88681e663d  argon2.c  (upstream src/argon2.c, git 795b429e71bc607bee40d75520778cb0971084b6)
+0f53eb2370f8971f04fcf043b8083bf81d1530c48b2ead71c0b6c4e22a01aeec  core.c  (upstream src/core.c, git 65f0537694380996a5caf37c07ba2a5332bb1f01)
+c9665623cb3d306f63b6a3effd87bcfab971c28253c77e111445e42c1523235e  core.h  (upstream src/core.h, git 78000ba9edf4147eb0004126bf5be5bc03e0bf08)
+4ec47b080c22f4ee416b9dbcfae70ee6007fcfba427f870d7b84395846fa1bc7  ref.c  (upstream src/ref.c, git ad1cf461f9617382307934ef8d46c54d7e9d023c)
+1402085e2f54b021ea31b0d301f4b689a8b300832e2d11901502e62835185e3e  thread.c  (upstream src/thread.c, git e099a00d217ddc8efae4f589f120acc01b249afe)
+9eab7f9ff356862a00a3075478dd0059344953ed79daab8b29185be2010efe78  thread.h  (upstream src/thread.h, git 49d88367b4f686ad183b9a4ec3b0a87049f3db58)
+e20124ec0f780f88527e79cf00825e839624ed1f469c7e231596bf070f8c7b14  encoding.c  (upstream src/encoding.c, git 12cfda4d05263a395b05e4b57eb7e3d6db87cf14)
+42f283d12ec445cfb423ac2f1f5a5d1a7f152ce2b9363f6ec3e1d5b61cd4ee6d  encoding.h  (upstream src/encoding.h, git 7e83ec92857afbe5716159a87a81e95d657e7221)
+3c2de197dd23179f78c57deac7b73a6049778bf651c5db57e508b2cfce5e7559  blake2/blake2.h  (upstream src/blake2/blake2.h, git 57276a776438e3026eb1d20ed7535b847b6d132d)
+52519ccbc1e48f489ff444091f630d05dadcc8f1ee61c5b7361e3a9618299c9a  blake2/blake2b.c  (upstream src/blake2/blake2b.c, git ca05df598d1f11f36cd6e215d327db8ef65f9071)
+8ac91f1f57d94235f8de0069b7809be1deb365c3b37adb8e30423cd364aff09a  blake2/blake2-impl.h  (upstream src/blake2/blake2-impl.h, git 241f0beb3b26a1babd1779c48967a0f4d0d018a9)
+bcfdcf785218cf897f05b144e80b659e611188fee3887d533bdcb7a6aa4c336b  blake2/blamka-round-ref.h  (upstream src/blake2/blamka-round-ref.h, git b8f2cf47130724f0484e96c1181f83a9d20409ad)

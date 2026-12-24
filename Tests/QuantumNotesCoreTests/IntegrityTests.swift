@@ -12,7 +12,7 @@ private struct Fixture {
     let clientKey: SymmetricKey
 
     init() throws {
-        let created = try Vault.create(at: dir, password: password, stateDirectory: state)
+        let created = try Vault.create(at: dir, password: password, stateDirectory: state, kdf: .testing)
         vault = created.vault
         clientKey = created.clientKey
     }

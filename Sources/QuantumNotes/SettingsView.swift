@@ -68,6 +68,7 @@ private struct SecuritySettings: View {
     @LocalState private var confirmation = ""
     @LocalState private var revealPassword = ""
     @LocalState private var rotationPassword = ""
+    @LocalState private var kdfPassword = ""
     @LocalState private var shareThreshold = 2
     @LocalState private var shareCount = 3
     @LocalState private var pendingRotation: RotationKind?
@@ -79,6 +80,20 @@ private struct SecuritySettings: View {
             Form {
                 Section("Touch ID") {
                     Toggle("Feloldás Touch ID-val", isOn: Binding(get: { app.biometricEnabled }, set: { app.setBiometricEnabled($0) }))
+                }
+                Section("Jelszó-kulcsszármaztatás") {
+                    LabeledContent("Jelenlegi") { Text(app.kdfDescription).textSelection(.enabled) }
+                    if app.kdfOutdated {
+                        Text("Ez a széf még a régi PBKDF2 eljárást használja. Az Argon2id sokkal drágábbá teszi a jelszó próbálgatását videókártyán. A frissítés a jelszót és a jegyzeteket nem változtatja meg; a jelszócsere is automatikusan frissít.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        SecureField("Jelszó a frissítéshez", text: $kdfPassword)
+                        Button("Frissítés Argon2id-re") {
+                            let value = kdfPassword
+                            kdfPassword = ""
+                            Task { await app.upgradeKDF(password: value) }
+                        }
+                        .disabled(kdfPassword.isEmpty)
+                    }
                 }
                 Section("Jelszó módosítása") {
                     SecureField("Jelenlegi jelszó", text: $current)

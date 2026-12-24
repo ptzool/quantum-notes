@@ -60,14 +60,17 @@ public final class Vault: @unchecked Sendable {
         guard let header = try? decoder.decode(VaultHeader.self, from: data) else {
             throw VaultError.corruptedData("vault.json")
         }
-        guard header.version == 1 else { throw VaultError.unsupportedVersion(header.version) }
+        guard (1...2).contains(header.version), header.version == header.kdf.headerVersion else {
+            throw VaultError.unsupportedVersion(header.version)
+        }
         return header
     }
 
     /// Creates a new vault. Returns the client key, which the caller must store in the
     /// Keychain and show once as the recovery key.
+    /// `kdf` defaults to the current recommendation (Argon2id); tests pass cheaper settings.
     public static func create(
-        at directory: URL, password: String, stateDirectory: URL? = nil
+        at directory: URL, password: String, stateDirectory: URL? = nil, kdf: KDFParams = .recommended()
     ) throws -> (vault: Vault, clientKey: SymmetricKey) {
         guard !exists(at: directory) else { throw VaultError.vaultAlreadyExists }
         try PasswordPolicy.validate(password)
@@ -75,7 +78,7 @@ public final class Vault: @unchecked Sendable {
         let masterKey = SymmetricKey(size: .bits256)
         let clientKey = SymmetricKey(size: .bits256)
         let vaultID = UUID()
-        let kdf = KDFParams(algorithm: KDFParams.pbkdf2, iterations: defaultIterations, salt: KeySchedule.randomBytes(32))
+
         let header = try makeHeader(vaultID: vaultID, createdAt: Date(), kdf: kdf, password: password, clientKey: clientKey, masterKey: masterKey)
 
         try createDirectory(directory)
@@ -130,7 +133,7 @@ public final class Vault: @unchecked Sendable {
         let slot = try Sealed.seal(masterBytes, key: kek, aad: Sealed.aad(kind: .header, id: vaultID, label: "slot"))
         let checkKey = KeySchedule.fileKey(master: masterKey, kind: .header, id: vaultID)
         let check = try Sealed.seal(keyCheckPlaintext, key: checkKey, aad: Sealed.aad(kind: .header, id: vaultID, label: "check"))
-        return VaultHeader(version: 1, vaultID: vaultID, createdAt: createdAt, kdf: kdf, passwordSlot: slot, keyCheck: check)
+        return VaultHeader(version: kdf.headerVersion, vaultID: vaultID, createdAt: createdAt, kdf: kdf, passwordSlot: slot, keyCheck: check)
     }
 
     // MARK: - Credentials
@@ -138,10 +141,23 @@ public final class Vault: @unchecked Sendable {
     public func changePassword(current: String, new: String, clientKey: SymmetricKey) throws {
         try verifyCredentials(password: current, clientKey: clientKey)
         try PasswordPolicy.validate(new)
-        let kdf = KDFParams(algorithm: KDFParams.pbkdf2, iterations: Self.defaultIterations, salt: KeySchedule.randomBytes(32))
+        let kdf = KDFParams.recommended()
         let updated = try Self.makeHeader(
             vaultID: header.vaultID, createdAt: header.createdAt, kdf: kdf,
             password: new, clientKey: clientKey, masterKey: masterKey
+        )
+        try Self.writeHeader(updated, to: directory)
+        header = updated
+        try recordHeaderChange()
+    }
+
+    /// Re-derives the password slot with the recommended KDF (Argon2id), keeping the password,
+    /// client key and master key. Files are not touched.
+    public func upgradeKDF(password: String, clientKey: SymmetricKey) throws {
+        try verifyCredentials(password: password, clientKey: clientKey)
+        let updated = try Self.makeHeader(
+            vaultID: header.vaultID, createdAt: header.createdAt, kdf: .recommended(),
+            password: password, clientKey: clientKey, masterKey: masterKey
         )
         try Self.writeHeader(updated, to: directory)
         header = updated

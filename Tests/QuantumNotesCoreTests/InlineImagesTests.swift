@@ -38,7 +38,7 @@ import Testing
     @Test func imageAttachmentRoundTripsThroughVault() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qn-img-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let (vault, _) = try Vault.create(at: dir, password: "correct horse 7 battery")
+        let (vault, _) = try Vault.create(at: dir, password: "correct horse 7 battery", kdf: .testing)
         let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 9, 9])
         let ref = try vault.addAttachment(data: png, fileName: "kep.png")
         let note = try vault.save(Note(title: "Képes", body: "Lásd:\n\n" + InlineImages.markdown(for: ref), attachments: [ref]))

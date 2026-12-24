@@ -23,6 +23,7 @@
 "A jegyzet előzményeinek megjelenítése oldalt" = "A jegyzet előzményeinek megjelenítése oldalt";
 "A jelszó legalább %lld karakter legyen." = "A jelszó legalább %lld karakter legyen.";
 "A jelszó megváltozott." = "A jelszó megváltozott.";
+"A jelszó-kulcsszármaztatás frissítve: %@" = "A jelszó-kulcsszármaztatás frissítve: %@";
 "A kuka üres" = "A kuka üres";
 "A kukában lévő jegyzetek %lld nap után véglegesen törlődnek." = "A kukában lévő jegyzetek %lld nap után véglegesen törlődnek.";
 "A kukában lévő jegyzetek az ürítésig megmaradnak." = "A kukában lévő jegyzetek az ürítésig megmaradnak.";
@@ -47,6 +48,7 @@
 "Add meg a jelszavad a jegyzetek feloldásához." = "Add meg a jelszavad a jegyzetek feloldásához.";
 "Add mindegyik részt más-más embernek vagy helyre. A megadott számú rész együtt visszaállítja a kulcsot, kevesebb semmit sem árul el róla. Visszaállításkor a részeket soronként illeszd a helyreállítási kulcs mezőbe." = "Add mindegyik részt más-más embernek vagy helyre. A megadott számú rész együtt visszaállítja a kulcsot, kevesebb semmit sem árul el róla. Visszaállításkor a részeket soronként illeszd a helyreállítási kulcs mezőbe.";
 "Alapértelmezett szín" = "Alapértelmezett szín";
+"Argon2id" = "Argon2id";
 "Automatikus mentés" = "Automatikus mentés";
 "Automatikus zárolás" = "Automatikus zárolás";
 "Az azonosító nem egyértelmű (%lld találat)." = "Az azonosító nem egyértelmű (%lld találat).";
@@ -80,6 +82,7 @@
 "Eszköz-regisztráció sikertelen: %@" = "Eszköz-regisztráció sikertelen: %@";
 "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani." = "Ez a 256 bites kliens kulcs. Jelszó mellett ez kell a széf megnyitásához új eszközön vagy a Kulcstár elvesztése után. Nyomtasd ki vagy tárold offline, biztonságos helyen. Senki nem tudja újra előállítani.";
 "Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza." = "Ez a jegyzet a kukában van (%@). Szerkesztéshez állítsd vissza.";
+"Ez a széf még a régi PBKDF2 eljárást használja. Az Argon2id sokkal drágábbá teszi a jelszó próbálgatását videókártyán. A frissítés a jelszót és a jegyzeteket nem változtatja meg; a jelszócsere is automatikusan frissít." = "Ez a széf még a régi PBKDF2 eljárást használja. Az Argon2id sokkal drágábbá teszi a jelszó próbálgatását videókártyán. A frissítés a jelszót és a jegyzeteket nem változtatja meg; a jelszócsere is automatikusan frissít.";
 "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről." = "Ezen az eszközön még nincs kliens kulcs ehhez a széfhez. Add meg a helyreállítási kulcsot, vagy kérj jóváhagyást egy már feloldott eszközről.";
 "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@" = "FIGYELEM: %lld jegyzet kerül titkosítatlanul a lemezre: %@";
 "Feloldás" = "Feloldás";
@@ -88,6 +91,7 @@
 "Figyelem: %lld fájl nem olvasható." = "Figyelem: %lld fájl nem olvasható.";
 "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik.";
 "Folytatáshoz írd be: igen " = "Folytatáshoz írd be: igen ";
+"Frissítés Argon2id-re" = "Frissítés Argon2id-re";
 "Félkövér (**)" = "Félkövér (**)";
 "Fő kulcs cseréje" = "Fő kulcs cseréje";
 "Fő kulcs cseréje (mindent újratitkosít)…" = "Fő kulcs cseréje (mindent újratitkosít)…";
@@ -128,13 +132,16 @@
 "Jegyzetek előzményeinek rögzítése" = "Jegyzetek előzményeinek rögzítése";
 "Jegyzetek feloldása" = "Jegyzetek feloldása";
 "Jegyzetek rendezése" = "Jegyzetek rendezése";
+"Jelenlegi" = "Jelenlegi";
 "Jelenlegi jelszó" = "Jelenlegi jelszó";
 "Jelszó" = "Jelszó";
 "Jelszó (min. 12 karakter)" = "Jelszó (min. 12 karakter)";
+"Jelszó a frissítéshez" = "Jelszó a frissítéshez";
 "Jelszó a megjelenítéshez" = "Jelszó a megjelenítéshez";
 "Jelszó a művelethez" = "Jelszó a művelethez";
 "Jelszó módosítása" = "Jelszó módosítása";
 "Jelszó újra" = "Jelszó újra";
+"Jelszó-kulcsszármaztatás" = "Jelszó-kulcsszármaztatás";
 "Jelszó: " = "Jelszó: ";
 "Joplin import (%@)" = "Joplin import (%@)";
 "Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába." = "Joplin import kész: %lld jegyzet, %lld mappa, %lld melléklet a(z) „%@” mappába.";

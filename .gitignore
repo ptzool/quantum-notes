@@ -1,0 +1,61 @@
+# Build output
+.build/
+build/
+DerivedData/
+*.app
+*.dSYM/
+*.dmg
+*.pkg
+
+# Swift Package Manager and Xcode
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+*.xcuserstate
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors and tools
+.idea/
+.vscode/
+*.swp
+*~
+
+# Kiro: keep the specs, ignore local settings (may contain tokens), sessions and caches
+.kiro/*
+!.kiro/specs/
+
+# Secrets, signing material and local environment
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+
+# Never commit real user data: vaults, backups and exports
+*.qnbackup
+*.qn
+*.qf
+*.qa
+*.qm
+*.qs
+vault.json
+/plain/
+/export/
+/test-vault/
+
+# Logs and crash reports
+*.log
+*.crash
+*.ips

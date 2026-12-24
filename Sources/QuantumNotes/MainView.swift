@@ -1,0 +1,451 @@
+import QuantumNotesCore
+import SwiftUI
+
+private enum NamePrompt: Identifiable {
+    case newFolder(parent: UUID?)
+    case rename(UUID, current: String)
+    case style(UUID)
+
+    var id: String {
+        switch self {
+        case .newFolder(let parent): "new-\(parent?.uuidString ?? "root")"
+        case .rename(let id, _): "rename-\(id.uuidString)"
+        case .style(let id): "style-\(id.uuidString)"
+        }
+    }
+}
+
+struct MainView: View {
+    @EnvironmentObject private var app: AppState
+    @LocalState private var prompt: NamePrompt?
+    @LocalState private var confirmingAccept = false
+
+    var body: some View {
+        NavigationSplitView {
+            SidebarView(prompt: $prompt)
+                .navigationSplitViewColumnWidth(min: 190, ideal: 220)
+        } content: {
+            NoteListView()
+                .navigationSplitViewColumnWidth(min: 260, ideal: 300)
+        } detail: {
+            if let id = app.selectedNoteID, app.notes[id] != nil {
+                NoteEditorView(noteID: id).id(id)
+            } else {
+                ContentUnavailableView("Nincs kiválasztott jegyzet", systemImage: "note.text", description: Text("Válassz egy jegyzetet, vagy hozz létre újat (⌘N)."))
+            }
+        }
+        .searchable(text: $app.searchText, placement: .toolbar, prompt: "Keresés a jegyzetekben")
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button { app.goBack() } label: { Label("Vissza", systemImage: "chevron.backward") }
+                    .disabled(app.backStack.isEmpty)
+                    .help("Vissza az előző jegyzethez")
+            }
+            ToolbarItem {
+                Button { app.createNote() } label: { Label("Új jegyzet", systemImage: "square.and.pencil") }
+                    .help("Új jegyzet (⌘N)")
+            }
+            ToolbarItem {
+                Menu {
+                    Picker("Rendezés", selection: $app.sortKey) {
+                        ForEach(NoteSortKey.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    if app.sortKey == .manual {
+                        Text("Húzd a jegyzeteket a kívánt helyre a listában.")
+                    } else {
+                        Divider()
+                        Picker("Irány", selection: $app.sortAscending) {
+                            Text(app.sortKey == .title ? "A → Z" : "Régebbi elöl").tag(true)
+                            Text(app.sortKey == .title ? "Z → A" : "Újabb elöl").tag(false)
+                        }
+                        .pickerStyle(.inline)
+                    }
+                    if !app.searchText.isEmpty {
+                        Text("Keresés közben a találati sorrend érvényes.")
+                    }
+                } label: {
+                    Label("Rendezés", systemImage: "arrow.up.arrow.down")
+                }
+                .help("Jegyzetek rendezése")
+            }
+            ToolbarItem {
+                Button { prompt = .newFolder(parent: selectedFolderID) } label: {
+                    Label("Új mappa", systemImage: "folder.badge.plus")
+                }
+                .help(selectedFolderID == nil ? "Új mappa" : "Új almappa a kijelölt mappában")
+            }
+            ToolbarItem {
+                Toggle(isOn: $app.showHistory) { Label("Előzmények", systemImage: "clock.arrow.circlepath") }
+                    .help("A jegyzet előzményeinek megjelenítése oldalt")
+            }
+            ToolbarItem { Button { app.lock() } label: { Label("Zárolás", systemImage: "lock") } }
+        }
+        .sheet(item: $prompt) { prompt in
+            if case .style(let id) = prompt {
+                FolderStyleSheet(folderID: id)
+            } else {
+                NamePromptSheet(prompt: prompt)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                integrityBanner
+                unreadableBanner
+            }
+        }
+    }
+
+    private var selectedFolderID: UUID? {
+        if case .folder(let id) = app.selection { id } else { nil }
+    }
+
+    @ViewBuilder private var integrityBanner: some View {
+        if !app.integrityIssues.isEmpty {
+            HStack {
+                Label("Integritási figyelmeztetés: \(app.integrityIssues.count) eltérés a széf aláírt jegyzékétől (visszacserélt vagy törölt fájl lehetséges).", systemImage: "exclamationmark.shield")
+                Spacer()
+                Button("Részletek…") { confirmingAccept = true }
+            }
+            .font(.caption).padding(6).background(.red.opacity(0.2))
+            .confirmationDialog("Integritási eltérések", isPresented: $confirmingAccept) {
+                Button("Elfogadom az aktuális állapotot", role: .destructive) { app.acceptIntegrityState() }
+                Button("Mégse", role: .cancel) {}
+            } message: {
+                Text(app.integrityIssues.prefix(6).map(\.description).joined(separator: "\n")
+                    + (app.integrityIssues.count > 6 ? "\n…" : ""))
+            }
+        }
+    }
+
+    @ViewBuilder private var unreadableBanner: some View {
+        if app.unreadableCount > 0 {
+            Label("\(app.unreadableCount) fájl nem olvasható (sérült vagy más kulccsal titkosított).", systemImage: "exclamationmark.triangle")
+                .font(.caption).padding(6).frame(maxWidth: .infinity).background(.yellow.opacity(0.25))
+        }
+    }
+}
+
+private struct SidebarView: View {
+    @EnvironmentObject private var app: AppState
+    @Binding var prompt: NamePrompt?
+    @LocalState private var tagToDelete: (tag: String, count: Int)?
+
+    var body: some View {
+        List(selection: $app.selection) {
+            Section("Jegyzetek") {
+                Label("Összes", systemImage: "tray.full").tag(SidebarSelection.all)
+                Label("Mappa nélkül", systemImage: "tray").tag(SidebarSelection.unfiled)
+            }
+            Section {
+                ForEach(app.visibleFolderRows, id: \.folder.id) { row in
+                    FolderRow(row: row, prompt: $prompt)
+                        .tag(SidebarSelection.folder(row.folder.id))
+                }
+            } header: {
+                HStack {
+                    Text("Mappák")
+                    Spacer()
+                    Button { prompt = .newFolder(parent: nil) } label: { Image(systemName: "plus") }
+                        .buttonStyle(.plain)
+                        .help("Új mappa")
+                }
+            }
+            Section("Címkék") {
+                ForEach(app.tagCounts, id: \.tag) { item in
+                    Label("\(item.tag)  \(item.count)", systemImage: "tag")
+                        .tag(SidebarSelection.tag(item.tag))
+                        .contextMenu {
+                            Button("Címke törlése…", role: .destructive) { tagToDelete = item }
+                        }
+                }
+            }
+        }
+        .confirmationDialog(
+            "Törlöd a(z) #\(tagToDelete?.tag ?? "") címkét?",
+            isPresented: Binding(get: { tagToDelete != nil }, set: { if !$0 { tagToDelete = nil } }),
+            presenting: tagToDelete
+        ) { item in
+            Button("Törlés mindenhonnan", role: .destructive) { app.deleteTag(item.tag) }
+        } message: { item in
+            Text("A címke \(item.count) jegyzetről lekerül. A jegyzetek megmaradnak.")
+        }
+    }
+}
+
+private struct FolderRow: View {
+    @EnvironmentObject private var app: AppState
+    let row: (folder: Folder, depth: Int, hasChildren: Bool)
+    @Binding var prompt: NamePrompt?
+    @LocalState private var hovering = false
+    @LocalState private var dropTargeted = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if row.hasChildren {
+                Button { app.toggleFolder(row.folder.id) } label: {
+                    Image(systemName: app.collapsedFolders.contains(row.folder.id) ? "chevron.right" : "chevron.down")
+                        .font(.system(size: 9, weight: .bold)).frame(width: 12)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Color.clear.frame(width: 12, height: 1)
+            }
+            Label {
+                Text(row.folder.name)
+            } icon: {
+                Image(systemName: row.folder.icon ?? "folder").foregroundStyle(folderColor(row.folder.color))
+            }
+            Spacer()
+            if row.folder.level > 0 { LevelBadge(level: row.folder.level) }
+            if hovering {
+                Button { prompt = .newFolder(parent: row.folder.id) } label: { Image(systemName: "plus") }
+                    .buttonStyle(.plain)
+                    .help("Új almappa")
+            }
+        }
+        .padding(.leading, CGFloat(row.depth) * 14)
+        .background(dropTargeted ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 4))
+        .onHover { hovering = $0 }
+        .dropDestination(for: String.self) { items, _ in
+            for item in items {
+                guard let id = UUID(uuidString: item) else { continue }
+                if app.notes[id] != nil { app.moveNote(id, to: row.folder.id) }
+                if app.folders[id] != nil { app.moveFolder(id, to: row.folder.id) }
+            }
+            return true
+        } isTargeted: { dropTargeted = $0 }
+        .draggable(row.folder.id.uuidString)
+        .contextMenu {
+            Button("Új almappa…") { prompt = .newFolder(parent: row.folder.id) }
+            Button("Átnevezés…") { prompt = .rename(row.folder.id, current: row.folder.name) }
+            Button("Ikon és szint…") { prompt = .style(row.folder.id) }
+            Menu("Áthelyezés") {
+                Button("Legfelső szintre") { app.moveFolder(row.folder.id, to: nil) }
+                    .disabled(row.folder.parentID == nil)
+                ForEach(app.folderRows.filter { !app.folderSubtree(row.folder.id).contains($0.folder.id) }, id: \.folder.id) { target in
+                    Button(String(repeating: "  ", count: target.depth) + target.folder.name) {
+                        app.moveFolder(row.folder.id, to: target.folder.id)
+                    }
+                    .disabled(row.folder.parentID == target.folder.id)
+                }
+            }
+            Divider()
+            Button("Törlés", role: .destructive) { app.deleteFolder(row.folder.id) }
+        }
+    }
+}
+
+private struct NoteRowView: View {
+    @EnvironmentObject private var app: AppState
+    let note: Note
+    let requestDelete: () -> Void
+    @LocalState private var dropTargeted = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(note.displayTitle).font(.headline).lineLimit(1)
+            Text(note.body.isEmpty ? "Üres jegyzet" : note.body.replacingOccurrences(of: "\n", with: " "))
+                .font(.callout).foregroundStyle(.secondary).lineLimit(2)
+            HStack(spacing: 6) {
+                Text(note.modifiedAt, format: .dateTime.year().month().day().hour().minute())
+                if !note.attachments.isEmpty { Image(systemName: "paperclip") }
+                ForEach(note.tags.prefix(3), id: \.self) { Text("#\($0)") }
+            }
+            .font(.caption).foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) {
+            if dropTargeted { Rectangle().fill(Color.accentColor).frame(height: 2).offset(y: -3) }
+        }
+        .draggable(note.id.uuidString)
+        .dropDestination(for: String.self) { items, _ in
+            guard let id = items.compactMap(UUID.init(uuidString:)).first(where: { app.notes[$0] != nil }) else { return false }
+            app.reorderNote(id, to: note.id)
+            return true
+        } isTargeted: { dropTargeted = $0 }
+        .contextMenu {
+            Menu("Áthelyezés") {
+                Button("Mappa nélkül") { app.moveNote(note.id, to: nil) }
+                ForEach(app.folderRows, id: \.folder.id) { row in
+                    Button(row.folder.name) { app.moveNote(note.id, to: row.folder.id) }
+                }
+            }
+            Button("Törlés…", role: .destructive) { requestDelete() }
+        }
+    }
+}
+
+private struct NoteListView: View {
+    @EnvironmentObject private var app: AppState
+    @LocalState private var noteToDelete: Note?
+
+    var body: some View {
+        List(selection: $app.selectedNoteID) {
+            ForEach(app.visibleNotes) { note in
+                NoteRowView(note: note) { noteToDelete = note }
+                    .tag(note.id)
+            }
+        }
+        .overlay {
+            if app.visibleNotes.isEmpty {
+                ContentUnavailableView(app.searchText.isEmpty ? "Nincs jegyzet" : "Nincs találat", systemImage: app.searchText.isEmpty ? "note.text" : "magnifyingglass")
+            }
+        }
+        .confirmationDialog("Biztosan törlöd a jegyzetet?", isPresented: Binding(get: { noteToDelete != nil }, set: { if !$0 { noteToDelete = nil } }), presenting: noteToDelete) { note in
+            Button("Törlés", role: .destructive) { app.deleteNote(note.id) }
+        } message: { note in
+            Text("„\(note.displayTitle)” és a mellékletei véglegesen törlődnek.")
+        }
+    }
+}
+
+private struct NamePromptSheet: View {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+    let prompt: NamePrompt
+    @LocalState private var name = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            TextField("Név", text: $name).textFieldStyle(.roundedBorder).onSubmit(commit)
+            HStack {
+                Spacer()
+                Button("Mégse") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("OK", action: commit).keyboardShortcut(.defaultAction).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 320)
+        .onAppear {
+            if case .rename(_, let current) = prompt { name = current }
+        }
+    }
+
+    private var title: String {
+        switch prompt {
+        case .newFolder: "Új mappa"
+        case .rename: "Mappa átnevezése"
+        case .style: "Mappa"
+        }
+    }
+
+    private func commit() {
+        switch prompt {
+        case .newFolder(let parent): app.createFolder(name: name, parentID: parent)
+        case .rename(let id, _): app.renameFolder(id, to: name)
+        case .style: break
+        }
+        dismiss()
+    }
+}
+
+/// Small badge showing a folder's level as dots (1 to 5).
+private struct LevelBadge: View {
+    let level: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<level, id: \.self) { _ in Circle().frame(width: 4, height: 4) }
+        }
+        .foregroundStyle(.tint)
+        .help("Szint: \(level)")
+    }
+}
+
+private struct FolderStyleSheet: View {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+    let folderID: UUID
+    @LocalState private var icon: String?
+    @LocalState private var level = 0
+    @LocalState private var color: String?
+    @LocalState private var loaded = false
+
+    private static let icons = [
+        "folder", "folder.fill", "briefcase", "house", "building.2", "cart", "creditcard", "banknote",
+        "book", "books.vertical", "graduationcap", "pencil", "doc.text", "newspaper", "list.bullet.clipboard", "checklist",
+        "calendar", "clock", "bell", "flag", "star", "heart", "bookmark", "tag",
+        "lightbulb", "flame", "bolt", "leaf", "pawprint", "globe", "airplane", "car",
+        "camera", "music.note", "film", "gamecontroller", "paintbrush", "hammer", "wrench.and.screwdriver", "gearshape",
+        "lock", "key", "shield", "person", "person.2", "envelope", "phone", "cloud",
+        "desktopcomputer", "chevron.left.forwardslash.chevron.right", "cpu", "externaldrive", "archivebox", "trash", "tray.full", "sparkles",
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Mappa ikonja, színe és szintje").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(38), spacing: 6), count: 8), spacing: 6) {
+                ForEach(Self.icons, id: \.self) { symbol in
+                    Button { icon = symbol == "folder" ? nil : symbol } label: {
+                        Image(systemName: symbol).frame(width: 34, height: 30)
+                            .background(isSelected(symbol) ? Color.accentColor.opacity(0.3) : .clear, in: .rect(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    .help(symbol)
+                }
+            }
+            HStack(spacing: 8) {
+                ForEach(FolderColor.names, id: \.self) { name in
+                    Button { color = name } label: {
+                        Circle().fill(folderColor(name)).frame(width: 20, height: 20)
+                            .overlay { if color == name { Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white) } }
+                    }
+                    .buttonStyle(.plain)
+                    .help(name)
+                }
+                Button { color = nil } label: { Image(systemName: "nosign") }
+                    .buttonStyle(.plain)
+                    .help("Alapértelmezett szín")
+            }
+            Picker("Szint", selection: $level) {
+                Text("Nincs").tag(0)
+                ForEach(1...Folder.maxLevel, id: \.self) { Text("\($0)").tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Text("A magasabb szintű mappák előrébb kerülnek az azonos szinten lévő mappák között.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Mégse") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Mentés") {
+                    app.setFolderStyle(folderID, icon: icon, color: color, level: level)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+        .onAppear {
+            guard !loaded, let folder = app.folders[folderID] else { return }
+            icon = folder.icon
+            color = folder.color
+            level = folder.level
+            loaded = true
+        }
+    }
+
+    private func isSelected(_ symbol: String) -> Bool { (icon ?? "folder") == symbol }
+}
+
+/// Maps a stored palette name to a color; unknown or missing names use the accent color.
+private func folderColor(_ name: String?) -> Color {
+    switch name {
+    case "red": .red
+    case "orange": .orange
+    case "yellow": .yellow
+    case "green": .green
+    case "mint": .mint
+    case "teal": .teal
+    case "blue": .blue
+    case "indigo": .indigo
+    case "purple": .purple
+    case "pink": .pink
+    case "brown": .brown
+    case "gray": .gray
+    default: .accentColor
+    }
+}

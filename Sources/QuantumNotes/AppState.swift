@@ -1,0 +1,958 @@
+import AppKit
+import CryptoKit
+import Foundation
+import QuantumNotesCore
+import SwiftUI
+
+enum SidebarSelection: Hashable {
+    case all
+    case unfiled
+    case folder(UUID)
+    case tag(String)
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    enum Phase { case setup, locked, needsClientKey, unlocked }
+
+    @Published var phase: Phase = .setup
+    @Published var notes: [UUID: Note] = [:]
+    @Published var folders: [UUID: Folder] = [:]
+    @Published var selection: SidebarSelection = .all
+    @Published var selectedNoteID: UUID?
+    @Published var searchText = ""
+    @Published var errorMessage: String?
+    @Published var infoMessage: String?
+    @Published var isBusy = false
+    @Published var recoveryKeyToShow: String?
+    @Published var sharesToShow: [String]?
+    @Published var biometricEnabled = false
+    @Published var pendingDevices: [DeviceRecord] = []
+    @Published var enrollmentFingerprint: String?
+    @Published var unreadableCount = 0
+    @Published var integrityIssues: [IntegrityIssue] = []
+    @Published var vaultURL: URL
+    @Published private(set) var backStack: [UUID] = []
+    @Published var collapsedFolders: Set<UUID> = []
+
+    @Published var sortKey: NoteSortKey {
+        didSet {
+            UserDefaults.standard.set(sortKey.rawValue, forKey: Keys.sortKey)
+            if oldValue != sortKey { sortAscending = sortKey.defaultAscending }
+        }
+    }
+
+    @Published var sortAscending: Bool {
+        didSet { UserDefaults.standard.set(sortAscending, forKey: Keys.sortAscending) }
+    }
+
+    @Published var autoBackupEnabled: Bool {
+        didSet { UserDefaults.standard.set(autoBackupEnabled, forKey: Keys.autoBackupEnabled) }
+    }
+
+    @Published var autoBackupPath: String? {
+        didSet { UserDefaults.standard.set(autoBackupPath, forKey: Keys.autoBackupPath) }
+    }
+
+    @Published var autoBackupIntervalMinutes: Int {
+        didSet { UserDefaults.standard.set(autoBackupIntervalMinutes, forKey: Keys.autoBackupInterval) }
+    }
+
+    @Published var autoBackupKeep: Int {
+        didSet { UserDefaults.standard.set(autoBackupKeep, forKey: Keys.autoBackupKeep) }
+    }
+
+    @Published private(set) var lastBackupDate: Date?
+    @Published private(set) var lastBackupError: String?
+    @Published private(set) var isBackingUp = false
+
+    @Published var showHistory: Bool {
+        didSet { UserDefaults.standard.set(showHistory, forKey: Keys.showHistory) }
+    }
+
+    @Published var recordHistory: Bool {
+        didSet {
+            UserDefaults.standard.set(recordHistory, forKey: Keys.recordHistory)
+            vault?.recordsHistory = recordHistory
+        }
+    }
+
+    @Published var autoLockMinutes: Int {
+        didSet { UserDefaults.standard.set(autoLockMinutes, forKey: Keys.autoLockMinutes) }
+    }
+
+    private enum Keys {
+        static let vaultPath = "vaultPath"
+        static let autoLockMinutes = "autoLockMinutes"
+        static let showHistory = "showHistory"
+        static let autoBackupEnabled = "autoBackupEnabled"
+        static let autoBackupPath = "autoBackupPath"
+        static let autoBackupInterval = "autoBackupIntervalMinutes"
+        static let autoBackupKeep = "autoBackupKeep"
+        static let lastBackup = "lastAutoBackup"
+        static let backedUpSequence = "lastBackedUpSequence"
+        static let sortKey = "noteSortKey"
+        static let sortAscending = "noteSortAscending"
+        static let recordHistory = "recordHistory"
+        static func biometric(_ id: UUID) -> String { "biometric.\(id.uuidString)" }
+    }
+
+    private let secrets: SecretStore = KeychainSecretStore()
+    private var vault: Vault?
+    private var header: VaultHeader?
+    private var index = SearchIndex()
+    private var pendingSaves: [UUID: Task<Void, Never>] = [:]
+    private var backgroundTasks: [Task<Void, Never>] = []
+    private var activityMonitor: Any?
+    private var lastActivity = Date()
+    private var restoredSigner: Data?
+    private var backedUpSequence: UInt64?
+    private var lastBackupAttempt: Date?
+
+    static let defaultVaultURL = FileManager.default
+        .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("QuantumNotes/Vault")
+
+    init() {
+        let stored = UserDefaults.standard.string(forKey: Keys.vaultPath)
+        vaultURL = stored.map { URL(fileURLWithPath: $0) } ?? Self.defaultVaultURL
+        let minutes = UserDefaults.standard.integer(forKey: Keys.autoLockMinutes)
+        autoLockMinutes = minutes == 0 ? 5 : minutes
+        let storedKey = UserDefaults.standard.string(forKey: Keys.sortKey).flatMap(NoteSortKey.init(rawValue:)) ?? .modified
+        sortKey = storedKey
+        sortAscending = UserDefaults.standard.object(forKey: Keys.sortAscending) as? Bool ?? storedKey.defaultAscending
+        autoBackupEnabled = UserDefaults.standard.bool(forKey: Keys.autoBackupEnabled)
+        autoBackupPath = UserDefaults.standard.string(forKey: Keys.autoBackupPath)
+        let interval = UserDefaults.standard.integer(forKey: Keys.autoBackupInterval)
+        autoBackupIntervalMinutes = interval == 0 ? 60 : interval
+        let keep = UserDefaults.standard.integer(forKey: Keys.autoBackupKeep)
+        autoBackupKeep = keep == 0 ? 10 : keep
+        lastBackupDate = UserDefaults.standard.object(forKey: Keys.lastBackup) as? Date
+        backedUpSequence = UserDefaults.standard.object(forKey: Keys.backedUpSequence) as? UInt64
+        showHistory = UserDefaults.standard.bool(forKey: Keys.showHistory)
+        recordHistory = UserDefaults.standard.object(forKey: Keys.recordHistory) as? Bool ?? true
+        observeSystemEvents()
+    }
+
+    // MARK: - Bootstrap and lifecycle
+
+    func bootstrap() async {
+        guard Vault.exists(at: vaultURL), let header = try? Vault.readHeader(at: vaultURL) else {
+            phase = .setup
+            return
+        }
+        self.header = header
+        biometricEnabled = UserDefaults.standard.bool(forKey: Keys.biometric(header.vaultID))
+        var storedKey = try? await secrets.load(account: SecretAccount.clientKey(header.vaultID), biometric: false, prompt: "")
+        let hasClientKey = storedKey != nil
+        storedKey?.wipe()
+        if hasClientKey {
+            phase = .locked
+        } else {
+            phase = .needsClientKey
+            await resumeEnrollmentIfPending()
+        }
+    }
+
+    func chooseVaultFolder(_ url: URL) async {
+        vaultURL = url
+        UserDefaults.standard.set(url.path, forKey: Keys.vaultPath)
+        await bootstrap()
+    }
+
+    func lock() {
+        ClipboardGuard.clearIfOwned()
+        flushPendingSaves()
+        if let vault, autoBackupEnabled, hasUnbackedChanges(vault) { startAutoBackup(vault) }
+        stopBackgroundWork()
+        vault = nil
+        notes = [:]
+        folders = [:]
+        index = SearchIndex()
+        selectedNoteID = nil
+        searchText = ""
+        pendingDevices = []
+        integrityIssues = []
+        guard phase == .unlocked else { return }
+        phase = .locked
+    }
+
+    // MARK: - Create / unlock
+
+    func createVault(password: String, confirmation: String) async {
+        guard password == confirmation else { return fail(VaultError.weakPassword("A két jelszó nem egyezik.")) }
+        let url = vaultURL
+        await perform {
+            let (vault, clientKey) = try await Task.detached { try Vault.create(at: url, password: password, stateDirectory: Vault.defaultStateDirectory) }.value
+            try self.secrets.save(
+                clientKey.withUnsafeBytes { Data($0) },
+                account: SecretAccount.clientKey(vault.header.vaultID),
+                biometric: false
+            )
+            self.recoveryKeyToShow = RecoveryKey.encode(clientKey)
+            self.header = vault.header
+            self.attach(vault)
+        }
+    }
+
+    func unlock(password: String) async {
+        guard let header else { return }
+        let url = vaultURL
+        await perform {
+            guard var data = try await self.secrets.load(account: SecretAccount.clientKey(header.vaultID), biometric: false, prompt: "") else {
+                self.phase = .needsClientKey
+                return
+            }
+            let clientKey = SymmetricKey(data: data)
+            data.wipe()
+            let vault: Vault
+            do {
+                vault = try await Task.detached { try Vault.unlock(at: url, password: password, clientKey: clientKey, stateDirectory: Vault.defaultStateDirectory) }.value
+            } catch VaultError.invalidCredentials {
+                vault = try await self.unlockWithPendingClientKey(password: password, header: header, url: url)
+            }
+            self.attach(vault)
+        }
+    }
+
+    /// A client key rotation that was interrupted between the header write and the Keychain update
+    /// leaves the new key under a pending account. Use it if the stored key no longer fits.
+    private func unlockWithPendingClientKey(password: String, header: VaultHeader, url: URL) async throws -> Vault {
+        let pendingAccount = SecretAccount.pendingClientKey(header.vaultID)
+        guard var data = try await secrets.load(account: pendingAccount, biometric: false, prompt: "") else {
+            throw VaultError.invalidCredentials
+        }
+        let pendingKey = SymmetricKey(data: data)
+        let vault = try await Task.detached { try Vault.unlock(at: url, password: password, clientKey: pendingKey, stateDirectory: Vault.defaultStateDirectory) }.value
+        try secrets.save(data, account: SecretAccount.clientKey(header.vaultID), biometric: false)
+        secrets.delete(account: pendingAccount)
+        data.wipe()
+        return vault
+    }
+
+    func unlockWithBiometrics() async {
+        guard let header, biometricEnabled else { return }
+        let url = vaultURL
+        await perform {
+            guard var data = try await self.secrets.load(
+                account: SecretAccount.biometricMasterKey(header.vaultID), biometric: true, prompt: "Jegyzetek feloldása"
+            ) else { throw VaultError.biometryUnavailable }
+            let masterKey = SymmetricKey(data: data)
+            data.wipe()
+            let vault = try await Task.detached { try Vault.unlock(at: url, masterKey: masterKey, stateDirectory: Vault.defaultStateDirectory) }.value
+            self.attach(vault)
+        }
+    }
+
+    func setBiometricEnabled(_ enabled: Bool) {
+        guard let vault else { return }
+        let id = vault.header.vaultID
+        do {
+            if enabled {
+                guard KeychainSecretStore.biometryAvailable() else { throw VaultError.biometryUnavailable }
+                var masterBytes = vault.masterKeyBytes()
+                defer { masterBytes.wipe() }
+                try secrets.save(masterBytes, account: SecretAccount.biometricMasterKey(id), biometric: true)
+            } else {
+                secrets.delete(account: SecretAccount.biometricMasterKey(id))
+            }
+            UserDefaults.standard.set(enabled, forKey: Keys.biometric(id))
+            biometricEnabled = enabled
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func attach(_ vault: Vault) {
+        vault.recordsHistory = recordHistory
+        self.vault = vault
+        header = vault.header
+        biometricEnabled = UserDefaults.standard.bool(forKey: Keys.biometric(vault.header.vaultID))
+        refreshFromVault()
+        phase = .unlocked
+        startBackgroundWork()
+        verifyRestoredSigner(vault)
+    }
+
+    private func verifyRestoredSigner(_ vault: Vault) {
+        guard let signer = restoredSigner else { return }
+        restoredSigner = nil
+        if (try? vault.signingPublicKey()) != signer {
+            errorMessage = "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik."
+        }
+    }
+
+    // MARK: - Client key and device enrollment
+
+    func submitRecoveryKey(_ text: String) async {
+        guard let header else { return }
+        await perform {
+            let key = try RecoveryKey.decodeAny(text)
+            var bytes = key.withUnsafeBytes { Data($0) }
+            defer { bytes.wipe() }
+            try self.secrets.save(bytes, account: SecretAccount.clientKey(header.vaultID), biometric: false)
+            self.phase = .locked
+        }
+    }
+
+    func requestEnrollment() async {
+        guard let header else { return }
+        await perform {
+            let name = Host.current().localizedName ?? "Mac"
+            let (record, material) = try DeviceEnrollment.createRequest(deviceName: name)
+            try self.secrets.save(try JSONEncoder().encode(material), account: SecretAccount.deviceKey(header.vaultID), biometric: false)
+            try Vault.writeDeviceRecord(record, to: self.vaultURL)
+            self.enrollmentFingerprint = record.fingerprint
+            self.startEnrollmentPolling(material: material, vaultID: header.vaultID)
+        }
+    }
+
+    private func resumeEnrollmentIfPending() async {
+        guard let header,
+              let data = try? await secrets.load(account: SecretAccount.deviceKey(header.vaultID), biometric: false, prompt: ""),
+              let material = try? JSONDecoder().decode(DeviceKeyMaterial.self, from: data),
+              let record = Vault.readDeviceRecord(id: material.id, at: vaultURL)
+        else { return }
+        enrollmentFingerprint = record.fingerprint
+        startEnrollmentPolling(material: material, vaultID: header.vaultID)
+    }
+
+    private func startEnrollmentPolling(material: DeviceKeyMaterial, vaultID: UUID) {
+        backgroundTasks.append(Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                guard let self, self.phase == .needsClientKey else { return }
+                guard let grant = Vault.readDeviceRecord(id: material.id, at: self.vaultURL)?.grant else { continue }
+                do {
+                    let clientKey = try DeviceEnrollment.openGrant(grant, material: material, vaultID: vaultID)
+                    var bytes = clientKey.withUnsafeBytes { Data($0) }
+                    defer { bytes.wipe() }
+                    try self.secrets.save(bytes, account: SecretAccount.clientKey(vaultID), biometric: false)
+                    self.secrets.delete(account: SecretAccount.deviceKey(vaultID))
+                    try? FileManager.default.removeItem(
+                        at: self.vaultURL.appendingPathComponent("devices/\(material.id.uuidString).json")
+                    )
+                    self.enrollmentFingerprint = nil
+                    self.phase = .locked
+                } catch {
+                    self.fail(error)
+                }
+                return
+            }
+        })
+    }
+
+    func approve(_ device: DeviceRecord) async {
+        guard let vault else { return }
+        await perform {
+            guard var data = try await self.secrets.load(account: SecretAccount.clientKey(vault.header.vaultID), biometric: false, prompt: "") else {
+                throw VaultError.invalidCredentials
+            }
+            let clientKey = SymmetricKey(data: data)
+            data.wipe()
+            try vault.approve(device: device, clientKey: clientKey)
+            self.pendingDevices = vault.pendingDevices()
+            self.infoMessage = "\(device.name) jóváhagyva. Az új eszközön add meg a jelszót."
+        }
+    }
+
+    func revealRecoveryKey(password: String) async {
+        guard let vault else { return }
+        let url = vaultURL
+        await perform {
+            guard var data = try await self.secrets.load(account: SecretAccount.clientKey(vault.header.vaultID), biometric: false, prompt: "") else {
+                throw VaultError.invalidCredentials
+            }
+            let clientKey = SymmetricKey(data: data)
+            data.wipe()
+            _ = try await Task.detached { try Vault.unlock(at: url, password: password, clientKey: clientKey, stateDirectory: Vault.defaultStateDirectory) }.value
+            self.recoveryKeyToShow = RecoveryKey.encode(clientKey)
+        }
+    }
+
+    func changePassword(current: String, new: String) async {
+        guard let vault else { return }
+        await perform {
+            guard var data = try await self.secrets.load(account: SecretAccount.clientKey(vault.header.vaultID), biometric: false, prompt: "") else {
+                throw VaultError.invalidCredentials
+            }
+            let clientKey = SymmetricKey(data: data)
+            data.wipe()
+            try await Task.detached { try vault.changePassword(current: current, new: new, clientKey: clientKey) }.value
+            self.infoMessage = "A jelszó megváltozott."
+        }
+    }
+
+    // MARK: - Key rotation and recovery shares
+
+    /// Re-encrypts the whole vault under a new master key. Other devices must unlock once with
+    /// their password afterwards, and the Touch ID item is refreshed here.
+    func rotateMasterKey(password: String) async {
+        guard let vault else { return }
+        flushPendingSaves()
+        await perform {
+            var data = try await self.loadClientKeyData(vault)
+            let clientKey = SymmetricKey(data: data)
+            data.wipe()
+            try await Task.detached { try vault.rotateMasterKey(password: password, clientKey: clientKey) }.value
+            if self.biometricEnabled {
+                var master = vault.masterKeyBytes()
+                defer { master.wipe() }
+                try self.secrets.save(master, account: SecretAccount.biometricMasterKey(vault.header.vaultID), biometric: true)
+            }
+            self.refreshFromVault()
+            self.infoMessage = "A fő kulcs lecserélődött, minden fájl újra lett titkosítva. A többi eszközön egyszer jelszóval kell feloldani."
+        }
+    }
+
+    /// Replaces the client key, shows the new recovery key, and revokes paired devices.
+    func rotateClientKey(password: String) async {
+        guard let vault else { return }
+        let id = vault.header.vaultID
+        await perform {
+            var data = try await self.loadClientKeyData(vault)
+            let current = SymmetricKey(data: data)
+            data.wipe()
+            let next = SymmetricKey(size: .bits256)
+            var nextBytes = next.withUnsafeBytes { Data($0) }
+            defer { nextBytes.wipe() }
+            try self.secrets.save(nextBytes, account: SecretAccount.pendingClientKey(id), biometric: false)
+            do {
+                try await Task.detached { try vault.rotateClientKey(password: password, currentClientKey: current, newClientKey: next) }.value
+            } catch {
+                self.secrets.delete(account: SecretAccount.pendingClientKey(id))
+                throw error
+            }
+            try self.secrets.save(nextBytes, account: SecretAccount.clientKey(id), biometric: false)
+            self.secrets.delete(account: SecretAccount.pendingClientKey(id))
+            self.pendingDevices = vault.pendingDevices()
+            self.recoveryKeyToShow = RecoveryKey.encode(next)
+        }
+    }
+
+    /// Splits the recovery key into Shamir shares; any `threshold` of them restore it.
+    func splitRecoveryKey(password: String, threshold: Int, count: Int) async {
+        guard let vault else { return }
+        let url = vaultURL
+        await perform {
+            var data = try await self.loadClientKeyData(vault)
+            let clientKey = SymmetricKey(data: data)
+            _ = try await Task.detached { try Vault.unlock(at: url, password: password, clientKey: clientKey) }.value
+            defer { data.wipe() }
+            self.sharesToShow = try SecretSharing.split(data, threshold: threshold, count: count)
+        }
+    }
+
+    private func loadClientKeyData(_ vault: Vault) async throws -> Data {
+        guard let data = try await secrets.load(account: SecretAccount.clientKey(vault.header.vaultID), biometric: false, prompt: "") else {
+            throw VaultError.invalidCredentials
+        }
+        return data
+    }
+
+    // MARK: - Automatic backup
+
+    var autoBackupURL: URL? { autoBackupPath.map { URL(fileURLWithPath: $0) } }
+
+    /// Rejects folders inside the vault, which would put backups into the synced vault folder.
+    func chooseAutoBackupFolder(_ url: URL) {
+        guard !AutoBackup.isInside(url, of: vaultURL) else {
+            errorMessage = "A mentési mappa nem lehet a széf mappájában."
+            return
+        }
+        autoBackupPath = url.path
+        lastBackupError = nil
+    }
+
+    func backupNow() {
+        guard let vault else { return }
+        flushPendingSaves()
+        startAutoBackup(vault)
+    }
+
+    private func hasUnbackedChanges(_ vault: Vault) -> Bool {
+        backedUpSequence != vault.changeSequence
+    }
+
+    private func autoBackupIfDue() {
+        guard autoBackupEnabled, autoBackupURL != nil, !isBackingUp, let vault, hasUnbackedChanges(vault) else { return }
+        let interval = TimeInterval(autoBackupIntervalMinutes * 60)
+        let dueSinceSuccess = Date().timeIntervalSince(lastBackupDate ?? .distantPast) >= interval
+        // After a failure, wait a few minutes instead of retrying every tick.
+        let retryOK = Date().timeIntervalSince(lastBackupAttempt ?? .distantPast) >= min(interval, 300)
+        guard dueSinceSuccess, retryOK else { return }
+        flushPendingSaves()
+        startAutoBackup(vault)
+    }
+
+    private func startAutoBackup(_ vault: Vault) {
+        guard let directory = autoBackupURL, !isBackingUp else {
+            if autoBackupURL == nil { errorMessage = "Előbb válassz mentési mappát." }
+            return
+        }
+        isBackingUp = true
+        lastBackupAttempt = Date()
+        let keep = autoBackupKeep
+        let sequence = vault.changeSequence
+        Task {
+            do {
+                try await Task.detached { try AutoBackup.run(vault: vault, to: directory, keep: keep) }.value
+                lastBackupDate = Date()
+                UserDefaults.standard.set(lastBackupDate, forKey: Keys.lastBackup)
+                backedUpSequence = sequence
+                UserDefaults.standard.set(sequence, forKey: Keys.backedUpSequence)
+                lastBackupError = nil
+            } catch {
+                lastBackupError = error.localizedDescription
+            }
+            isBackingUp = false
+        }
+    }
+
+    // MARK: - Backup
+
+    func exportBackup(to url: URL) async {
+        guard let vault else { return }
+        flushPendingSaves()
+        await perform {
+            try await Task.detached { try BackupArchive.export(vault: vault, to: url) }.value
+            self.infoMessage = "Mentés elkészült: \(url.lastPathComponent)"
+        }
+    }
+
+    func restoreBackup(from archive: URL, into directory: URL) async {
+        await perform {
+            let result = try await Task.detached { try BackupArchive.restore(from: archive, to: directory) }.value
+            self.restoredSigner = result.signerPublicKey
+            self.infoMessage = "\(result.fileCount) fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot."
+            await self.chooseVaultFolder(directory)
+        }
+    }
+
+    // MARK: - Notes
+
+    @discardableResult
+    func createNote(title: String = "", folderID: UUID? = nil) -> UUID? {
+        guard let vault else { return nil }
+        var note = Note(title: title, folderID: folderID)
+        if folderID == nil, case .folder(let id) = selection { note.folderID = id }
+        if case .tag(let tag) = selection { note.tags = [tag] }
+        do {
+            try vault.save(note)
+            notes[note.id] = note
+            index.upsert(note)
+            selectedNoteID = note.id
+            return note.id
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    func updateNote(_ id: UUID, _ mutate: (inout Note) -> Void) {
+        guard var note = notes[id] else { return }
+        mutate(&note)
+        note.modifiedAt = Date()
+        notes[id] = note
+        index.upsert(note)
+        pendingSaves[id]?.cancel()
+        pendingSaves[id] = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            self?.persist(id)
+        }
+    }
+
+    /// Moves `dragged` to the position of `target` in the list currently shown and keeps that order.
+    /// Works from any sort order: the visible order is frozen as the manual order first.
+    func reorderNote(_ dragged: UUID, to target: UUID) {
+        guard dragged != target, searchText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        var ids = visibleNotes.map(\.id)
+        guard let from = ids.firstIndex(of: dragged), let to = ids.firstIndex(of: target) else { return }
+        let wasManual = sortKey == .manual
+        let before = Dictionary(uniqueKeysWithValues: ids.map { ($0, notes[$0]?.manualOrder) })
+        ids.remove(at: from)
+        ids.insert(dragged, at: to)
+        let updates = ManualOrder.updates(
+            ordered: ids.map { (id: $0, order: before[$0] ?? nil) }, moved: dragged, trustExisting: wasManual
+        )
+        for (id, order) in updates { setManualOrder(order, for: id) }
+        if !wasManual { sortKey = .manual }
+    }
+
+    /// Stores a position without touching the modification time or the history.
+    private func setManualOrder(_ order: Double, for id: UUID) {
+        guard var note = notes[id] else { return }
+        note.manualOrder = order
+        notes[id] = note
+        pendingSaves[id]?.cancel()
+        persist(id)
+    }
+
+    func deleteNote(_ id: UUID) {
+        pendingSaves[id]?.cancel()
+        pendingSaves[id] = nil
+        do {
+            try vault?.deleteNote(id)
+            notes[id] = nil
+            index.remove(id)
+            if selectedNoteID == id { selectedNoteID = nil }
+        } catch {
+            fail(error)
+        }
+    }
+
+    // MARK: - Navigation and links
+
+    func openNote(_ id: UUID) {
+        guard notes[id] != nil else { return }
+        if let current = selectedNoteID, current != id {
+            backStack.append(current)
+            if backStack.count > 50 { backStack.removeFirst() }
+        }
+        if !visibleNotes.contains(where: { $0.id == id }) {
+            selection = .all
+            searchText = ""
+        }
+        selectedNoteID = id
+    }
+
+    func goBack() {
+        while let previous = backStack.popLast() {
+            guard notes[previous] != nil else { continue }
+            selectedNoteID = previous
+            return
+        }
+    }
+
+    /// Opens the note a `[[link]]` points at, creating it (next to the current note) when it does not exist yet.
+    func openLink(_ target: String) {
+        if let note = NoteLinks.resolve(target, in: notes.values) {
+            openNote(note.id)
+            return
+        }
+        let current = selectedNoteID
+        let folder = current.flatMap { notes[$0]?.folderID }
+        if let current { backStack.append(current) }
+        createNote(title: target, folderID: folder)
+    }
+
+    func backlinks(for id: UUID) -> [Note] {
+        guard let note = notes[id] else { return [] }
+        return NoteLinks.backlinks(to: note, in: notes.values)
+    }
+
+    /// Replaces the note's content with an earlier revision. The current state stays in the history.
+    func restoreRevision(_ revision: NoteRevision, in id: UUID) {
+        guard let vault else { return }
+        pendingSaves[id]?.cancel()
+        persist(id)
+        do {
+            let restored = try vault.restoreRevision(revision.id, in: id)
+            notes[id] = restored
+            index.upsert(restored)
+        } catch {
+            fail(error)
+        }
+    }
+
+    /// Non-destructive alternative: creates a new note from an earlier revision.
+    func createNote(from revision: NoteRevision, basedOn id: UUID) {
+        let folder = notes[id]?.folderID
+        guard let newID = createNote(title: revision.title + " (korábbi verzió)", folderID: folder) else { return }
+        updateNote(newID) {
+            $0.body = revision.body
+            $0.tags = revision.tags
+        }
+    }
+
+    func addTag(_ raw: String, to id: UUID) {
+        let tag = Tag.normalize(raw)
+        guard !tag.isEmpty else { return }
+        updateNote(id) { if !$0.tags.contains(tag) { $0.tags.append(tag) } }
+    }
+
+    /// Removes the tag from every note that has it.
+    func deleteTag(_ tag: String) {
+        for id in notes.values.filter({ $0.tags.contains(tag) }).map(\.id) {
+            removeTag(tag, from: id)
+        }
+        if selection == .tag(tag) { selection = .all }
+    }
+
+    func removeTag(_ tag: String, from id: UUID) {
+        updateNote(id) { $0.tags.removeAll { $0 == tag } }
+    }
+
+    private func persist(_ id: UUID) {
+        pendingSaves[id] = nil
+        guard let note = notes[id] else { return }
+        do {
+            if let saved = try vault?.save(note) { notes[id]?.revisions = saved.revisions }
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func flushPendingSaves() {
+        for id in Array(pendingSaves.keys) {
+            pendingSaves[id]?.cancel()
+            persist(id)
+        }
+    }
+
+    // MARK: - Folders
+
+    func createFolder(name: String, parentID: UUID?) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let vault, !trimmed.isEmpty else { return }
+        do {
+            let folder = Folder(name: trimmed, parentID: parentID)
+            try vault.save(folder)
+            folders[folder.id] = folder
+            if let parentID { collapsedFolders.remove(parentID) }
+        } catch {
+            fail(error)
+        }
+    }
+
+    func moveFolder(_ id: UUID, to parentID: UUID?) {
+        guard let vault, var folder = folders[id], folder.parentID != parentID, id != parentID else { return }
+        if let parentID, descendantIDs(of: id).contains(parentID) { return }
+        folder.parentID = parentID
+        folder.modifiedAt = Date()
+        do {
+            try vault.save(folder)
+            folders[id] = folder
+            if let parentID { collapsedFolders.remove(parentID) }
+        } catch {
+            fail(error)
+        }
+    }
+
+    func setFolderStyle(_ id: UUID, icon: String?, color: String?, level: Int) {
+        guard let vault, var folder = folders[id] else { return }
+        folder.icon = icon
+        folder.color = color
+        folder.level = min(max(level, 0), Folder.maxLevel)
+        folder.modifiedAt = Date()
+        do {
+            try vault.save(folder)
+            folders[id] = folder
+        } catch {
+            fail(error)
+        }
+    }
+
+    func toggleFolder(_ id: UUID) {
+        if collapsedFolders.contains(id) { collapsedFolders.remove(id) } else { collapsedFolders.insert(id) }
+    }
+
+    /// Folder ids that are `id` or lie below it.
+    func folderSubtree(_ id: UUID) -> Set<UUID> { descendantIDs(of: id).union([id]) }
+
+    /// Display rows without the contents of collapsed folders.
+    var visibleFolderRows: [(folder: Folder, depth: Int, hasChildren: Bool)] {
+        let parents = Set(folders.values.compactMap(\.parentID))
+        var result: [(folder: Folder, depth: Int, hasChildren: Bool)] = []
+        var hiddenBelow: Int?
+        for row in folderRows {
+            if let limit = hiddenBelow {
+                if row.depth > limit { continue }
+                hiddenBelow = nil
+            }
+            result.append((row.folder, row.depth, parents.contains(row.folder.id)))
+            if collapsedFolders.contains(row.folder.id) { hiddenBelow = row.depth }
+        }
+        return result
+    }
+
+    func renameFolder(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let vault, var folder = folders[id], !trimmed.isEmpty else { return }
+        folder.name = trimmed
+        folder.modifiedAt = Date()
+        do {
+            try vault.save(folder)
+            folders[id] = folder
+        } catch {
+            fail(error)
+        }
+    }
+
+    func deleteFolder(_ id: UUID) {
+        guard let vault else { return }
+        do {
+            try vault.deleteFolder(id)
+            if selection == .folder(id) { selection = .all }
+            refreshFromVault()
+        } catch {
+            fail(error)
+        }
+    }
+
+    func moveNote(_ id: UUID, to folderID: UUID?) {
+        updateNote(id) { $0.folderID = folderID }
+    }
+
+    /// Folders in depth-first display order with their nesting depth.
+    var folderRows: [(folder: Folder, depth: Int)] {
+        func rows(parent: UUID?, depth: Int) -> [(Folder, Int)] {
+            folders.values.filter { $0.parentID == parent }
+                .sorted {
+                    $0.level != $1.level
+                        ? $0.level > $1.level
+                        : $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }
+                .flatMap { [($0, depth)] + rows(parent: $0.id, depth: depth + 1) }
+        }
+        return rows(parent: nil, depth: 0).map { (folder: $0.0, depth: $0.1) }
+    }
+
+    var tagCounts: [(tag: String, count: Int)] {
+        Dictionary(grouping: notes.values.flatMap(\.tags), by: { $0 })
+            .map { (tag: $0.key, count: $0.value.count) }
+            .sorted { $0.tag < $1.tag }
+    }
+
+    var visibleNotes: [Note] {
+        var tag: String?
+        var folderIDs: Set<UUID>?
+        var allowed: Set<UUID>?
+        switch selection {
+        case .all: break
+        case .tag(let value): tag = value
+        case .folder(let id): folderIDs = descendantIDs(of: id).union([id])
+        case .unfiled: allowed = Set(notes.values.filter { $0.folderID == nil }.map(\.id))
+        }
+        let found = index.search(query: searchText, tag: tag, folderIDs: folderIDs, allowedIDs: allowed).compactMap { notes[$0] }
+        // While searching, the relevance order from the index applies.
+        return searchText.trimmingCharacters(in: .whitespaces).isEmpty
+            ? NoteSort.sorted(found, by: sortKey, ascending: sortAscending)
+            : found
+    }
+
+    private func descendantIDs(of id: UUID) -> Set<UUID> {
+        let children = folders.values.filter { $0.parentID == id }.map(\.id)
+        return children.reduce(into: Set(children)) { $0.formUnion(descendantIDs(of: $1)) }
+    }
+
+    // MARK: - Attachments
+
+    func addAttachments(_ urls: [URL], to id: UUID) {
+        guard let vault else { return }
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let ref = try vault.addAttachment(data: Data(contentsOf: url), fileName: url.lastPathComponent)
+                updateNote(id) { $0.attachments.append(ref) }
+            } catch {
+                fail(error)
+            }
+        }
+    }
+
+    func exportAttachment(_ ref: AttachmentRef) {
+        guard let vault else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = ref.fileName
+        panel.message = "A mentett fájl titkosítatlan lesz."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try vault.attachmentData(ref).write(to: url, options: .atomic) } catch { fail(error) }
+    }
+
+    func removeAttachment(_ ref: AttachmentRef, from id: UUID) {
+        updateNote(id) { $0.attachments.removeAll { $0.id == ref.id } }
+        try? vault?.removeAttachment(ref)
+    }
+
+    // MARK: - Sync, auto-lock
+
+    private func refreshFromVault() {
+        guard let vault else { return }
+        var merged = vault.notes
+        for id in pendingSaves.keys {
+            if let local = notes[id] { merged[id] = local }
+        }
+        notes = merged
+        folders = vault.folders
+        index = SearchIndex(notes: merged.values)
+        unreadableCount = vault.unreadableFiles.count
+        integrityIssues = vault.integrityIssues
+        pendingDevices = vault.pendingDevices()
+        if let selected = selectedNoteID, notes[selected] == nil { selectedNoteID = nil }
+    }
+
+    /// Re-signs the manifest from the files on disk after the user reviewed the integrity warnings.
+    func acceptIntegrityState() {
+        guard let vault else { return }
+        do {
+            try vault.acceptCurrentState()
+            refreshFromVault()
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func startBackgroundWork() {
+        stopBackgroundWork()
+        lastActivity = Date()
+        activityMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel, .mouseMoved]) { [weak self] event in
+            self?.lastActivity = Date()
+            return event
+        }
+        backgroundTasks.append(Task { [weak self] in
+            var ticks = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard let self, self.phase == .unlocked else { return }
+                if self.vault?.syncFromDisk() == true { self.refreshFromVault() }
+                self.autoBackupIfDue()
+                ticks += 1
+                if ticks % 3 == 0, self.autoLockMinutes > 0,
+                   Date().timeIntervalSince(self.lastActivity) > Double(self.autoLockMinutes) * 60 {
+                    self.lock()
+                    return
+                }
+            }
+        })
+    }
+
+    private func stopBackgroundWork() {
+        backgroundTasks.forEach { $0.cancel() }
+        backgroundTasks = []
+        if let monitor = activityMonitor { NSEvent.removeMonitor(monitor) }
+        activityMonitor = nil
+    }
+
+    private func observeSystemEvents() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.lock() }
+            }
+        }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.lock() }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.flushPendingSaves() }
+        }
+    }
+
+    // MARK: - Errors
+
+    private func perform(_ work: @escaping () async throws -> Void) async {
+        isBusy = true
+        defer { isBusy = false }
+        do { try await work() } catch { fail(error) }
+    }
+
+    private func fail(_ error: Error) {
+        if let vaultError = error as? VaultError, vaultError == .cancelled { return }
+        errorMessage = error.localizedDescription
+    }
+}

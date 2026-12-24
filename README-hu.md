@@ -1,0 +1,170 @@
+<p align="center">
+  <img src="Resources/AppIcon-preview.png" alt="Quantum Notes ikon" width="180">
+</p>
+
+<h1 align="center">Quantum Notes</h1>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>Magyar</b>
+</p>
+
+<p align="center">
+  Titkosított jegyzetelő macOS-re (SwiftUI), post-quantum kriptográfiával.<br>
+  Mappák, címkék, hivatkozások, előzmények, mellékletek, keresés, automatikus mentés és szinkron titkosított fájlmappán keresztül.
+</p>
+
+## Cél
+
+Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhelyszolgáltató, a szinkronszolgáltató vagy egy ellopott lemez a támadó kezében van, és amely a ma még nem létező kvantumszámítógépek ellen is felkészült.
+
+- **Nulla bizalom a tárolóban:** minden fájl egyenként titkosított, a szinkronszolgáltató csak véletlen nevű, azonos méretű blokkokat lát. Visszacserélést, törlést és visszaléptetést is észlel.
+- **Két tényezős feloldás:** jelszó **és** eszközönkénti 256 bites kliens kulcs kell hozzá, a lopott széf és a kitalált jelszó együtt sem elég.
+- **Post-quantum:** ML-KEM-1024 az eszközpárosításhoz, ML-DSA-87 az aláírásokhoz, AES-256 a tartalomhoz.
+- **Offline-first, saját adat:** nincs szerver, nincs fiók. A széf egy mappa, amit te szinkronizálsz, mentesz és forgatsz.
+- **Kényelmes marad:** gyors keresés, Markdown szerkesztő, hivatkozások, előzmények, Touch ID.
+
+## Ahol most tartunk
+
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (83 db) a Core rétegre vonatkoznak.
+
+### Jegyzetelés
+
+- Markdown szerkesztő élő szintaxiskiemeléssel, formázó sávval, szerkesztés/előnézet móddal, szószámmal
+- Mappák és **almappák** tetszőleges mélységben, összecsukással, húzással és menüvel áthelyezéssel
+- Mappánként választható **ikon** (56 SF Symbol), **szín** (12) és **szint** (0–5, a magasabb szint előrébb kerül)
+- Címkék, címke szerinti szűrés, címke törlése az összes jegyzetről
+- **Hivatkozások** `[[Jegyzet címe]]` és `[[Jegyzet címe|szöveg]]` alakban, kattintásra ugrás, hiányzó cél létrehozása, visszahivatkozások, vissza gomb
+- **Előzmények**: oldalsó panel a módosításokkal (mikor, hány sor, soronkénti diff), megerősítéssel védett visszaállítás, új jegyzetként mentés
+- **Több melléklet** jegyzetenként, húzással is
+- Rendezés módosítás, létrehozás vagy cím szerint, valamint **kézi sorrend húzással**
+- Gyors, ékezet- és kisbetű-érzéketlen teljes szöveges keresés (csak memóriában)
+
+### Biztonság
+
+- AES-256-GCM fájlonkénti kulccsal, padding, titkosított metaadatok, véletlen (UUID) fájlnevek
+- Jelszó (PBKDF2-HMAC-SHA512) + kliens kulcs, Touch ID, helyreállítási kulcs, **Shamir-féle felosztás** k/n részre
+- **ML-KEM-1024** eszközpárosítás ujjlenyomat-egyeztetéssel
+- **Rollback- és törlésvédelem**: aláírt manifest és eszközönkénti legutóbb látott állapot
+- **Kulcsforgatás**: megszakítás-biztos fő kulcs csere, kliens kulcs csere
+- Képernyőfelvétel elleni védelem, core dump és debugger tiltás release buildben, kulcspufferek nullázása, vágólap automatikus törlése
+- Automatikus zárolás inaktivitásra, alvásra, képernyőzárra, felhasználóváltásra
+
+### Mentés és eszközök
+
+- **Aláírt (ML-DSA-87) mentés** egy fájlba, útvonal- és aláírás-ellenőrzéssel
+- **Automatikus mentés** megadott mappába: időzítve, változás esetén, zároláskor, régi mentések törlésével
+- `qn` parancssori eszköz listázáshoz, kereséshez, megtekintéshez és exportáláshoz
+- Saját alkalmazásikon
+
+## Roadmap
+
+A részletes, számozott feladatlista a [`.kiro/specs/quantum-notes/tasks.md`](.kiro/specs/quantum-notes/tasks.md) fájlban van (magyarul).
+
+| Szakasz | Tartalom | Állapot |
+|---|---|---|
+| **0.1 Alap** | Széf, titkosítás, SwiftUI alkalmazás, `qn`, backup, párosítás | kész |
+| **0.2 Védelem** | Rollback-védelem, memória- és kijelzővédelem, kulcsforgatás, Shamir | kész |
+| **0.3 Használhatóság** | Almappák, mappastílus, előzmények, hivatkozások, szerkesztő, rendezés, automatikus mentés, ikon | kész |
+| **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorúbb backup-eredetellenőrzés | következő |
+| **0.5 Adatkezelés** | Szemétkosár visszaállítással, összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian/Joplin mappából, melléklet előnézet memóriából | tervezett |
+| **0.6 Hardver és terjesztés** | Fejlesztői aláírás, App Sandbox, hardened runtime, Secure Enclave (KEM kulcs, kliens kulcs lezárása), notarizálás | tervezett, Apple Developer tanúsítvány kell |
+| **0.65 Nyílt forrás** | Licenc kiválasztása, angol felület (lokalizáció), közreműködési útmutató, CI (`swift test`) | tervezett |
+| **0.7 Minőség** | `AppState` szétválasztása tesztelhető rétegre, `qn` integrációs tesztek, Keychain/Touch ID tesztek aláírt buildben, fuzz tesztek a fájlformátum-olvasókra, nagyobb padding-blokkok | tervezett |
+| **1.0** | Külső biztonsági audit, iOS alkalmazás a Core könyvtárra építve (Secure Enclave, ugyanaz a párosítási folyamat) | cél |
+
+Amit nem tervezünk: saját szinkronszerver, felhőfiók, valódi kvantumkulcs-szétosztás (QKD, speciális hardvert igényel).
+
+## Használat röviden
+
+- **Mappák:** a `+` gomb az oldalsávban vagy az eszköztár mappa gombja új mappát hoz létre. Ha egy mappa ki van jelölve, almappát. A mappákat és jegyzeteket húzással vagy a helyi menüvel lehet áthelyezni, a chevron összecsukja az almappákat. A helyi menü „Ikon és szint…” pontja ikont, színt és szintet állít.
+- **Rendezés:** az eszköztár fel-le nyilas menüjében szempont és irány választható. Kézi sorrendhez húzd egy jegyzetet egy másik helyére a listában, ekkor a lista átáll a „Kézi” rendezésre. Keresés közben a találati sorrend érvényes.
+- **Hivatkozás:** `[[Jegyzet címe]]` vagy `[[Jegyzet címe|megjelenő szöveg]]`. A szerkesztőben és az előnézetben is kattintásra odaugrik, a narancssárga hivatkozás még nem létező jegyzetre mutat, kattintásra létrejön. A bal felső nyíl visszalép. A cím alapján keres, kis/nagybetű és ékezet nélkül.
+- **Előzmények:** az eszköztár óra gombja oldalsó panelt nyit a jegyzet módosításaival. Az 5 percen belüli mentések egy verzióba olvadnak, legfeljebb 60 verzió marad. A visszaállítás megerősítést kér, és a felülírt állapot külön verzióként megmarad. A rögzítés a Beállítások › Általánosban kapcsolható ki.
+- **Címkék:** a címkére jobb gombbal „Címke törlése…” az összes jegyzetről leveszi.
+- **Automatikus mentés:** Beállítások › Mentés. Megadott mappába időbélyeges `QuantumNotes-ÉÉÉÉHHNN-ÓÓPPMM.qnbackup` fájlokat készít (15 percenként, óránként, 6 óránként vagy naponta), csak ha volt változás. Zároláskor is ment, ha maradt mentetlen változás. A megadott darabszám fölötti régi automatikus mentéseket törli, más fájlhoz nem nyúl. Csak feloldott széfnél fut.
+- **Mellékletek:** egy jegyzethez tetszőleges számú fájl csatolható a Hozzáadás gombbal vagy a jegyzetre húzással.
+- **Kulcsok:** Beállítások › Biztonság: jelszócsere, helyreállítási kulcs megjelenítése és felosztása, fő kulcs és kliens kulcs cseréje, új eszközök jóváhagyása.
+
+## Telepítés és futtatás
+
+Követelmény: macOS 26+, Swift 6 toolchain (a Command Line Tools elég, Xcode nem kell).
+
+```sh
+./scripts/build-app.sh      # build/QuantumNotes.app
+open build/QuantumNotes.app
+swift test                  # Core tesztek
+```
+
+Fejlesztői tanúsítvánnyal aláírva (`SIGN_IDENTITY="Apple Development: ..." ./scripts/build-app.sh`) a Touch ID kulcsa Keychain hozzáférés-vezérléssel védett. Ad-hoc aláírással (alapértelmezés) a Touch ID csak az alkalmazásban futó biometrikus kapu.
+
+Az alkalmazás ikonját a `swift scripts/make-icon.swift` állítja elő (`Resources/AppIcon.icns`), a build szkript ezt másolja a csomagba.
+
+## Parancssori eszköz (`qn`)
+
+A `build-app.sh` a `build/qn` fájlt is előállítja. Ugyanazzal a jelszóval és kliens kulccsal old fel, mint az app. A jelszót a terminálon kéri be, nem argumentumból vagy környezeti változóból. A kliens kulcsot a Kulcstárból olvassa, a `--recovery-key` kapcsolóval a helyreállítási kulcsot (vagy annak Shamir-részeit) kéri.
+
+```sh
+build/qn list
+build/qn search "kifejezés" --tag proj
+build/qn show <id-előtag>
+build/qn attachment <id> 1 ./kimenet.pdf
+build/qn --recovery-key export ./plain     # TITKOSÍTATLAN Markdown + mellékletek
+build/qn --vault ~/iCloud/Vault tags
+```
+
+Az `export` és az `attachment` titkosítatlan fájlt ír a lemezre (`0600` jogokkal), az `export` megerősítést kér, és nem ír nem üres mappába.
+
+## Felépítés
+
+- `Sources/QuantumNotesCore`: titkosítás, széf, backup, keresés, előzmények, hivatkozások. UI-független, iOS-en is használható lesz.
+- `Sources/QuantumNotes`: SwiftUI alkalmazás.
+- `Sources/qn`: parancssori eszköz.
+- `Tests/QuantumNotesCoreTests`: a Core tesztjei.
+- `Resources`: az alkalmazás ikonja.
+- `scripts`: csomagoló és ikongeneráló szkript.
+
+## Biztonsági modell
+
+| Réteg | Megoldás |
+|---|---|
+| Tartalom | AES-256-GCM, fájlonként külön HKDF-kulcs, AAD = típus + azonosító (fájlcsere és hamisítás észlelhető) |
+| Jegyzetek, mappák | Cím, törzs, címkék, előzmények, mappanév is titkosítva; a fájlnevek véletlen UUID-k; 512 bájtos padding |
+| Feloldás | Jelszó (PBKDF2-HMAC-SHA512, 600 000 iteráció) **és** 256 bites kliens kulcs együtt |
+| Kliens kulcs | Eszközönként a Keychainben (csak ezen az eszközön), plusz helyreállítási kulcs (Base32) |
+| Touch ID | A master key biometrikus Keychain elemben, vagy (ad-hoc build) Touch ID kapu mögött |
+| Új eszköz párosítása | **ML-KEM-1024**: az új eszköz publikus kulcsot tesz a széf `devices/` mappájába, egy feloldott eszköz a kliens kulcsot a KEM megosztott titkával lezárva adja át. Ujjlenyomat-egyeztetés védi a cserét |
+| Backup | A titkosított fájlok egy archívumban, **ML-DSA-87** aláírással; visszaállításkor útvonal-ellenőrzés és aláírás-ellenőrzés. Az automatikus mentés ugyanezt az archívumot írja a megadott mappába |
+| Rollback- és törlésvédelem | Aláírt (ML-DSA-87), lezárt `manifest.qm`: fájlonkénti verzió és SHA-256, a `vault.json` hash-e. Minden eszköz a legutóbb látott manifest sorszámot a széf mappán kívül tárolja, így a régi manifest, a visszacserélt vagy törölt fájl figyelmeztetést ad |
+| Memória és kijelző | Az ablakok ki vannak zárva a képernyőfelvételből (`sharingType = .none`). Release buildben nincs core dump és tiltott a debugger csatolás (`PT_DENY_ATTACH`). A jelszóból és kulcsból készült köztes pufferek használat után nullázódnak. A vágólapra másolt titok „concealed” jelölést kap, 60 mp után, zároláskor és kilépéskor törlődik (ha közben nem írták felül) |
+| Kulcsforgatás | A fő kulcs cseréje megszakítás-biztos: a fájlok `.new` előkészítő másolatként titkosulnak újra, a `vault.json` cseréje a commit pont, utána a másolatok a helükre kerülnek (megszakadt művelet a következő megnyitáskor befejeződik). A kliens kulcs cseréje érvényteleníti a párosított eszközök jóváhagyását. A helyreállítási kulcs Shamir-módszerrel (GF(256)) k/n részre osztható |
+| Keresés | Csak memóriában, feloldáskor épül, zároláskor törlődik |
+| Zárolás | Inaktivitás, alvó mód, képernyőzár, felhasználóváltás |
+
+Az AES-256 szimmetrikus kulcsmérete kvantumszámítógéppel szemben is elegendő. A post-quantum primitívek (ML-KEM, ML-DSA) a kulcsátadást és az aláírást védik a „most gyűjtsd, később fejtsd" támadás ellen. Az igazi kvantumkulcs-szétosztás (QKD) speciális hardvert igényel, ezt az alkalmazás nem használja.
+
+## Szinkron
+
+A széf mappa fájljai egyenként titkosítottak és UUID-nevűek, ezért iCloud Drive-val, Syncthinggel vagy bármilyen fájlszinkronnal másolhatók. Az alkalmazás 5 másodpercenként beolvassa a külső változásokat. Az iOS alkalmazás ugyanezt a Core könyvtárat használhatja.
+
+## Ismert korlátok
+
+- A CryptoKit `SymmetricKey` tárolóját nem lehet kézzel nullázni, ezért a feloldott kulcsok a zároláskor a felszabadítással, nem azonnali felülírással tűnnek el. A Swift `String` jelszó sem nullázható. A `SecureBytes` (mlock) elérhető, de a kulcsok nem használják.
+- A `sharingType = .none` a macOS 15+ ScreenCaptureKit alapú felvételeknél nem minden esetben érvényesül.
+- Kulcsforgatás közben nem szabad a széfet más eszközön megnyitni. Fő kulcs cseréje után a többi eszközön a Touch ID elem érvénytelen, egyszer jelszóval kell feloldani, és az ottani rollback-állapot újraindul.
+- A fájlméret, a módosítási idő és a jegyzetek száma látszik a szinkronszolgáltatónak.
+- Két eszköz egyidejű írása versenyez az egyetlen manifesten, ez téves figyelmeztetést adhat. Az „Elfogadom az aktuális állapotot” művelet újraaláírja a manifestet.
+- Feloldás közben a fájlokat csak módosítási idő változásakor hash-eli újra; a teljes ellenőrzés feloldáskor fut.
+- Egyidejű szerkesztésnél ugyanazt a jegyzetet két eszközön a későbbi mentés felülírja (nincs összefésülés), és a felülírt változat nem kerül az előzményekbe.
+- A hivatkozások cím alapján oldódnak fel, a jegyzet átnevezése megszakítja őket.
+- Egy jegyzet előzményei legfeljebb 60 verziót és kb. 1 MB szöveget tartanak meg, a régebbiek kiesnek.
+- Az automatikus mentés nem fut zárolt vagy nem futó alkalmazásnál, és a háttérben fut a széf használata közben, ezért ritkán a mentésben a manifest és egy fájl eltérhet. Visszaállítás után ez integritási figyelmeztetést adhat.
+- A KDF PBKDF2. Az Argon2id jobb lenne GPU-támadás ellen, de a kliens kulcs miatt a jelszó önmagában nem elég a feltöréshez.
+- A kijelölt mellékletek „Mentés másként" művelettel titkosítatlanul kerülnek lemezre.
+- Elveszett jelszó vagy elveszett kliens kulcs és helyreállítási kulcs esetén az adat nem állítható vissza.
+- Az alkalmazás nem sandboxolt; a biometrikus Keychain védelemhez fejlesztői aláírás kell.
+
+## Közreműködés és biztonsági bejelentés
+
+- Hibák és ötletek: GitHub issue. A kódstílusról és a tesztekről a pull request leírásában kérünk rövid összefoglalót, a Core változásaihoz teszttel.
+- Biztonsági hibát **ne** nyilvános issue-ban jelents, hanem a [SECURITY.md](SECURITY.md) szerint.
+- Licenc: még nincs kiválasztva, amíg ez nem történik meg, a kód nem használható fel szabadon.

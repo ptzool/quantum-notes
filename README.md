@@ -1,0 +1,173 @@
+<p align="center">
+  <img src="Resources/AppIcon-preview.png" alt="Quantum Notes icon" width="180">
+</p>
+
+<h1 align="center">Quantum Notes</h1>
+
+<p align="center">
+  <b>English</b> · <a href="README-hu.md">Magyar</a>
+</p>
+
+<p align="center">
+  An encrypted notes app for macOS (SwiftUI) with post-quantum cryptography.<br>
+  Folders, tags, note links, version history, attachments, search, automatic backups and sync through an encrypted folder.
+</p>
+
+> **Status:** early 0.x, not independently audited. Do not rely on it as your only copy of important data, and read [Known limitations](#known-limitations) first. The app interface is currently Hungarian only (English localization is on the roadmap).
+
+## Goal
+
+A notes app whose data stays protected even if the storage provider, the sync provider or a stolen disk is in an attacker's hands, and that is prepared for quantum computers that do not exist yet.
+
+- **Zero trust in storage:** every file is encrypted on its own. The sync provider only sees random-named, padded blobs, and swapped, deleted or rolled-back files are detected.
+- **Two-factor unlock:** a password **and** a per-device 256-bit client key are required. A stolen vault plus a guessed password is not enough.
+- **Post-quantum:** ML-KEM-1024 for device pairing, ML-DSA-87 for signatures, AES-256 for content.
+- **Offline-first, your data:** no server, no account. The vault is a folder that you sync, back up and rotate yourself.
+- **Still pleasant to use:** fast search, a Markdown editor, links, history, Touch ID.
+
+## Where we are
+
+A working first version for daily use (0.x). The Core layer is covered by 83 tests.
+
+### Writing
+
+- Markdown editor with live syntax highlighting, formatting bar, edit/preview mode and word count
+- Folders and **subfolders** of any depth, collapsible, movable by drag and drop or from a menu
+- Per-folder **icon** (56 SF Symbols), **color** (12) and **level** (0 to 5, higher levels are listed first)
+- Tags, filtering by tag, deleting a tag from all notes
+- **Note links** as `[[Note title]]` and `[[Note title|label]]`: click to jump, create the target if missing, backlinks, a back button
+- **History**: a side panel with every change (when, how many lines, line-by-line diff), restore behind a confirmation, "copy to a new note"
+- **Multiple attachments** per note, also by drag and drop
+- Sorting by modified date, created date or title, and **manual order by drag and drop**
+- Fast, accent- and case-insensitive full-text search (kept in memory only)
+
+### Security
+
+- AES-256-GCM with a separate key per file, padding, encrypted metadata, random (UUID) file names
+- Password (PBKDF2-HMAC-SHA512) plus client key, Touch ID, recovery key, **Shamir splitting** into k of n shares
+- **ML-KEM-1024** device pairing with fingerprint comparison
+- **Rollback and deletion protection:** signed manifest plus the last state each device has seen
+- **Key rotation:** crash-safe master key rotation, client key rotation
+- Screen capture exclusion, no core dumps and no debugger attach in release builds, key buffer wiping, clipboard auto-clear
+- Auto-lock on inactivity, sleep, screen lock and user switch
+
+### Backup and tools
+
+- **Signed (ML-DSA-87) single-file backup** with path and signature checks on restore
+- **Automatic backup** into a chosen folder: scheduled, only when something changed, on lock, with pruning of old backups
+- `qn` command-line tool for listing, searching, viewing and exporting
+- App icon
+
+## Roadmap
+
+The detailed numbered task list is in [`.kiro/specs/quantum-notes/tasks.md`](.kiro/specs/quantum-notes/tasks.md) (in Hungarian).
+
+| Stage | Content | Status |
+|---|---|---|
+| **0.1 Foundation** | Vault, encryption, SwiftUI app, `qn`, backup, device pairing | done |
+| **0.2 Protection** | Rollback protection, memory and screen protection, key rotation, Shamir | done |
+| **0.3 Usability** | Subfolders, folder style, history, links, editor, sorting, automatic backup, icon | done |
+| **0.4 Hardening** | Argon2id instead of PBKDF2 (versioned, migrated on password change), local delay after wrong passwords, FileVault check, stricter backup origin check | next |
+| **0.5 Data handling** | Trash with restore, merge or conflict copies when two devices edit at once, import from Obsidian/Joplin folders, in-memory attachment preview | planned |
+| **0.6 Hardware and distribution** | Developer signing, App Sandbox, hardened runtime, Secure Enclave (KEM key, client key wrapping), notarization | planned, needs an Apple Developer certificate |
+| **0.65 Open source** | Choose a license, English interface (localization), contributing guide, CI (`swift test`) | planned |
+| **0.7 Quality** | Testable `AppState` layer, `qn` integration tests, Keychain/Touch ID tests in a signed build, fuzzing of file readers, larger padding blocks | planned |
+| **1.0** | Independent security audit, iOS app built on the Core library (Secure Enclave, same pairing flow) | goal |
+
+Not planned: a sync server, cloud accounts, or real quantum key distribution (QKD needs special hardware).
+
+## Quick tour
+
+- **Folders:** the `+` in the sidebar or the toolbar folder button creates a folder, or a subfolder if a folder is selected. Move folders and notes by drag and drop or the context menu, collapse with the chevron. "Icon and level…" in the context menu sets icon, color and level.
+- **Sorting:** the toolbar menu with the up-down arrows picks the key and direction. For manual order, drag a note to another position in the list, which switches the list to "Manual". While searching, the match order applies.
+- **Links:** `[[Note title]]` or `[[Note title|label]]`. Click in the editor or the preview to jump. An orange link points to a note that does not exist yet and creates it on click. The top-left arrow goes back. Matching ignores case and accents.
+- **History:** the toolbar clock button opens a side panel with the note's changes. Saves within 5 minutes fold into one version, at most 60 versions are kept. Restoring asks for confirmation and keeps the replaced state as its own version. Recording can be turned off in Settings › General.
+- **Tags:** right-click a tag and choose delete to remove it from all notes.
+- **Automatic backup:** Settings › Backup. It writes timestamped `QuantumNotes-YYYYMMDD-HHMMSS.qnbackup` files (every 15 minutes, hourly, every 6 hours or daily), only when something changed, and also on lock. Older automatic backups beyond the chosen count are removed, other files are never touched. It runs only while the vault is unlocked.
+- **Attachments:** attach any number of files with the Add button or by dropping them on the note.
+- **Keys:** Settings › Security: change password, show or split the recovery key, rotate the master key or client key, approve new devices.
+
+## Build and run
+
+Requires macOS 26+ and a Swift 6 toolchain (Command Line Tools are enough, Xcode is not needed).
+
+```sh
+./scripts/build-app.sh      # build/QuantumNotes.app
+open build/QuantumNotes.app
+swift test                  # Core tests
+```
+
+Signed with a developer certificate (`SIGN_IDENTITY="Apple Development: ..." ./scripts/build-app.sh`), the Touch ID key is protected by a Keychain access control. With the default ad-hoc signature, Touch ID is only a biometric gate inside the app.
+
+The app icon is generated by `swift scripts/make-icon.swift` (`Resources/AppIcon.icns`) and copied into the bundle by the build script.
+
+## Command-line tool (`qn`)
+
+`build-app.sh` also produces `build/qn`. It unlocks with the same password and client key as the app. The password is read from the terminal, never from an argument or environment variable. The client key comes from the Keychain, or with `--recovery-key` you enter the recovery key (or its Shamir shares).
+
+```sh
+build/qn list
+build/qn search "term" --tag proj
+build/qn show <id-prefix>
+build/qn attachment <id> 1 ./output.pdf
+build/qn --recovery-key export ./plain     # UNENCRYPTED Markdown + attachments
+build/qn --vault ~/iCloud/Vault tags
+```
+
+`export` and `attachment` write unencrypted files to disk (mode `0600`). `export` asks for confirmation and refuses to write into a non-empty folder.
+
+## Layout
+
+- `Sources/QuantumNotesCore`: encryption, vault, backup, search, history, links. UI-free, intended to be reused on iOS.
+- `Sources/QuantumNotes`: the SwiftUI app.
+- `Sources/qn`: the command-line tool.
+- `Tests/QuantumNotesCoreTests`: tests for the Core.
+- `Resources`: the app icon.
+- `scripts`: packaging and icon generation.
+
+## Security model
+
+| Layer | Approach |
+|---|---|
+| Content | AES-256-GCM, a separate HKDF key per file, AAD = kind + id (file swaps and tampering are detected) |
+| Notes, folders | Title, body, tags, history and folder names are encrypted; file names are random UUIDs; 512-byte padding |
+| Unlock | Password (PBKDF2-HMAC-SHA512, 600,000 iterations) **and** a 256-bit client key together |
+| Client key | Per device in the Keychain (this device only), plus a recovery key (Base32) |
+| Touch ID | The master key in a biometric Keychain item, or (ad-hoc build) behind an in-app Touch ID gate |
+| Device pairing | **ML-KEM-1024**: the new device places a public key in the vault's `devices/` folder, an unlocked device seals the client key with the KEM shared secret. A fingerprint comparison protects the exchange |
+| Backup | The encrypted files in one archive signed with **ML-DSA-87**; path and signature checks on restore. Automatic backup writes the same archive into the chosen folder |
+| Rollback and deletion protection | A signed (ML-DSA-87), sealed `manifest.qm`: per-file version and SHA-256, plus the hash of `vault.json`. Each device stores the last manifest sequence it has seen outside the vault folder, so an old manifest, swapped or deleted files raise a warning |
+| Memory and display | Windows are excluded from screen capture (`sharingType = .none`). Release builds disable core dumps and debugger attach (`PT_DENY_ATTACH`). Intermediate buffers from password and key handling are wiped after use. A copied secret is marked concealed and cleared after 60 s, on lock and on quit (if not overwritten meanwhile) |
+| Key rotation | Master key rotation is crash-safe: files are re-encrypted into staged `.new` copies, replacing `vault.json` is the commit point, then the copies move into place (an interrupted run finishes on next open). Client key rotation invalidates paired device approvals. The recovery key can be split with Shamir's scheme (GF(256)) into k of n shares |
+| Search | In memory only, built on unlock, discarded on lock |
+| Locking | Inactivity, sleep, screen lock, user switch |
+
+AES-256 keeps its security margin against quantum computers. The post-quantum primitives (ML-KEM, ML-DSA) protect key transfer and signatures against "harvest now, decrypt later" attacks. Real quantum key distribution needs special hardware and is not used.
+
+## Sync
+
+The vault folder's files are individually encrypted and UUID-named, so they can be copied with iCloud Drive, Syncthing or any file sync. The app re-reads external changes every 5 seconds. A future iOS app can reuse the same Core library.
+
+## Known limitations
+
+- CryptoKit's `SymmetricKey` storage cannot be zeroed by hand, so unlocked keys disappear on lock by deallocation, not by immediate overwrite. A Swift `String` password cannot be wiped either. `SecureBytes` (mlock) exists but keys do not use it.
+- `sharingType = .none` is not always honored for ScreenCaptureKit based capture on macOS 15 and later.
+- Do not open the vault on another device during key rotation. After a master key rotation, the Touch ID item on other devices is invalid; unlock once with the password there, and their rollback state restarts.
+- File sizes, modification times and the number of notes are visible to the sync provider.
+- Two devices writing at once race on the single manifest, which can cause false warnings. "Accept current state" re-signs the manifest.
+- While unlocked, files are re-hashed only when their modification time changes. The full check runs on unlock.
+- Editing the same note on two devices at once lets the later save overwrite the other (no merge), and the overwritten version does not enter the history.
+- Links resolve by title, so renaming a note breaks links to it.
+- A note keeps at most 60 versions and about 1 MB of history text. Older ones drop off.
+- Automatic backup does not run while the app is locked or closed. It runs in the background while you use the vault, so rarely a backup may contain a manifest and a file that differ slightly. After a restore this can show an integrity warning.
+- The KDF is PBKDF2. Argon2id would resist GPU attacks better, but the client key means the password alone is not enough to crack a vault.
+- "Save as" for an attachment writes it unencrypted to disk.
+- If the password is lost and both the client key and recovery key are lost, the data cannot be recovered.
+- The app is not sandboxed. The biometric Keychain protection needs developer signing.
+- The user interface is Hungarian only for now.
+
+## Contributing and reporting security issues
+
+- Bugs and ideas: open a GitHub issue. For pull requests, please describe the change briefly and add tests for Core changes (`swift test`).
+- Please do **not** report vulnerabilities in a public issue. Follow [SECURITY.md](SECURITY.md).
+- License: not chosen yet. Until one is added, the code is not free to reuse.

@@ -1,0 +1,243 @@
+import AppKit
+import QuantumNotesCore
+import SwiftUI
+
+/// Lets SwiftUI buttons act on the text view inside `MarkdownEditor`.
+@MainActor
+final class EditorController: ObservableObject {
+    fileprivate weak var textView: NSTextView?
+
+    /// Wraps the selection in `prefix`/`suffix`, or inserts them around a placeholder.
+    func wrapSelection(prefix: String, suffix: String, placeholder: String) {
+        guard let textView else { return }
+        let range = textView.selectedRange()
+        let selected = (textView.string as NSString).substring(with: range)
+        let inner = selected.isEmpty ? placeholder : selected
+        textView.insertText(prefix + inner + suffix, replacementRange: range)
+        textView.setSelectedRange(NSRange(location: range.location + (prefix as NSString).length, length: (inner as NSString).length))
+        textView.window?.makeFirstResponder(textView)
+    }
+
+    /// Toggles `prefix` at the start of every selected line.
+    func toggleLinePrefix(_ prefix: String) {
+        guard let textView else { return }
+        let text = textView.string as NSString
+        let lineRange = text.lineRange(for: textView.selectedRange())
+        let lines = text.substring(with: lineRange).components(separatedBy: "\n")
+        let allPrefixed = lines.filter { !$0.isEmpty }.allSatisfy { $0.hasPrefix(prefix) }
+        let changed = lines.map { line -> String in
+            if line.isEmpty { return line }
+            return allPrefixed ? String(line.dropFirst(prefix.count)) : prefix + line
+        }
+        textView.insertText(changed.joined(separator: "\n"), replacementRange: lineRange)
+        textView.window?.makeFirstResponder(textView)
+    }
+
+    func insert(_ string: String) {
+        guard let textView else { return }
+        textView.insertText(string, replacementRange: textView.selectedRange())
+        textView.window?.makeFirstResponder(textView)
+    }
+}
+
+/// A Markdown text editor with live syntax highlighting. `[[note links]]` are clickable.
+struct MarkdownEditor: NSViewRepresentable {
+    @Binding var text: String
+    let controller: EditorController
+    /// Titles that currently resolve to a note; changes re-run the highlighter.
+    let knownTitles: Set<String>
+    let onOpenLink: (String) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSTextView.scrollableTextView()
+        guard let textView = scroll.documentView as? NSTextView else { return scroll }
+        textView.delegate = context.coordinator
+        textView.isRichText = false
+        textView.allowsUndo = true
+        textView.drawsBackground = false
+        textView.textContainerInset = NSSize(width: 4, height: 12)
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticLinkDetectionEnabled = false
+        textView.linkTextAttributes = [:]
+        textView.string = text
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        controller.textView = textView
+        context.coordinator.rehighlight(textView)
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        guard let textView = scroll.documentView as? NSTextView else { return }
+        context.coordinator.parent = self
+        controller.textView = textView
+        if textView.string != text {
+            let selection = textView.selectedRange()
+            textView.string = text
+            textView.setSelectedRange(NSRange(location: min(selection.location, (text as NSString).length), length: 0))
+            context.coordinator.rehighlight(textView)
+        } else if context.coordinator.lastTitles != knownTitles {
+            context.coordinator.rehighlight(textView)
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: MarkdownEditor
+        var lastTitles: Set<String> = []
+
+        init(_ parent: MarkdownEditor) { self.parent = parent }
+
+        func textDidChange(_ notification: Notification) {
+            guard let textView = notification.object as? NSTextView else { return }
+            parent.text = textView.string
+            if !textView.hasMarkedText() { rehighlight(textView) }
+        }
+
+        func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+            guard let url = link as? URL, url.scheme == MarkdownStyle.linkScheme,
+                  let target = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "target" })?.value
+            else { return false }
+            parent.onOpenLink(target)
+            return true
+        }
+
+        func rehighlight(_ textView: NSTextView) {
+            lastTitles = parent.knownTitles
+            guard let storage = textView.textStorage else { return }
+            MarkdownStyle.apply(to: storage, knownTitles: parent.knownTitles)
+            textView.typingAttributes = MarkdownStyle.baseAttributes
+        }
+    }
+}
+
+/// Attribute-only syntax highlighting; never changes the characters, so undo stays intact.
+enum MarkdownStyle {
+    static let linkScheme = "qn-note"
+    static let bodySize: CGFloat = 15
+
+    static var paragraph: NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 5
+        style.paragraphSpacing = 4
+        return style
+    }
+
+    static var baseAttributes: [NSAttributedString.Key: Any] {
+        [.font: NSFont.systemFont(ofSize: bodySize), .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph]
+    }
+
+    private static func regex(_ pattern: String, _ options: NSRegularExpression.Options = [.anchorsMatchLines]) -> NSRegularExpression {
+        // The patterns are constants; a failure here is a programming error.
+        try! NSRegularExpression(pattern: pattern, options: options)
+    }
+
+    private static let heading = regex(#"^(#{1,6}) .*$"#)
+    private static let quote = regex(#"^> .*$"#)
+    private static let listMarker = regex(#"^\s*([-*+]|\d+\.) "#)
+    private static let bold = regex(#"\*\*[^*\n]+\*\*"#)
+    private static let italic = regex(#"(?<![*\w])\*[^*\n]+\*(?![*\w])"#)
+    private static let inlineCode = regex(#"`[^`\n]+`"#)
+
+    static func apply(to storage: NSTextStorage, knownTitles: Set<String>) {
+        let text = storage.string
+        let whole = NSRange(location: 0, length: storage.length)
+        storage.beginEditing()
+        storage.setAttributes(baseAttributes, range: whole)
+        let codeRanges = fencedCodeRanges(in: text)
+        for range in codeRanges {
+            storage.addAttributes([
+                .font: NSFont.monospacedSystemFont(ofSize: bodySize - 1, weight: .regular),
+                .backgroundColor: NSColor.quaternaryLabelColor.withAlphaComponent(0.25),
+            ], range: range)
+        }
+        func outsideCode(_ range: NSRange) -> Bool { !codeRanges.contains { NSIntersectionRange($0, range).length > 0 } }
+
+        for match in heading.matches(in: text, range: whole) where outsideCode(match.range) {
+            let level = match.range(at: 1).length
+            let sizes: [CGFloat] = [28, 22, 18, 16, 15, 15]
+            storage.addAttribute(.font, value: NSFont.systemFont(ofSize: sizes[level - 1], weight: .bold), range: match.range)
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: match.range(at: 1))
+        }
+        for match in quote.matches(in: text, range: whole) where outsideCode(match.range) {
+            storage.addAttribute(.foregroundColor, value: NSColor.secondaryLabelColor, range: match.range)
+        }
+        for match in listMarker.matches(in: text, range: whole) where outsideCode(match.range) {
+            storage.addAttribute(.foregroundColor, value: NSColor.controlAccentColor, range: match.range(at: 1))
+        }
+        styleInline(bold, in: storage, text: text, whole: whole, outsideCode: outsideCode) { font in
+            NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask)
+        }
+        styleInline(italic, in: storage, text: text, whole: whole, outsideCode: outsideCode) { font in
+            NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+        }
+        for match in inlineCode.matches(in: text, range: whole) where outsideCode(match.range) {
+            storage.addAttributes([
+                .font: NSFont.monospacedSystemFont(ofSize: bodySize - 1, weight: .regular),
+                .backgroundColor: NSColor.quaternaryLabelColor.withAlphaComponent(0.25),
+            ], range: match.range)
+        }
+        styleLinks(in: storage, text: text, knownTitles: knownTitles, outsideCode: outsideCode)
+        storage.endEditing()
+    }
+
+    private static func styleInline(
+        _ expression: NSRegularExpression, in storage: NSTextStorage, text: String, whole: NSRange,
+        outsideCode: (NSRange) -> Bool, convert: (NSFont) -> NSFont
+    ) {
+        for match in expression.matches(in: text, range: whole) where outsideCode(match.range) {
+            let current = storage.attribute(.font, at: match.range.location, effectiveRange: nil) as? NSFont
+            storage.addAttribute(.font, value: convert(current ?? NSFont.systemFont(ofSize: bodySize)), range: match.range)
+        }
+    }
+
+    private static func styleLinks(
+        in storage: NSTextStorage, text: String, knownTitles: Set<String>, outsideCode: (NSRange) -> Bool
+    ) {
+        for link in NoteLinks.parse(text) where outsideCode(link.range) {
+            var components = URLComponents()
+            components.scheme = linkScheme
+            components.host = "open"
+            components.queryItems = [URLQueryItem(name: "target", value: link.target)]
+            let known = knownTitles.contains(titleKey(link.target))
+            storage.addAttributes([
+                .foregroundColor: known ? NSColor.controlAccentColor : NSColor.systemOrange,
+                .underlineStyle: NSUnderlineStyle.single.rawValue,
+                .link: components.url as Any,
+                .cursor: NSCursor.pointingHand,
+            ], range: link.range)
+        }
+    }
+
+    /// Key used to compare link targets with note titles.
+    static func titleKey(_ title: String) -> String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    private static func fencedCodeRanges(in text: String) -> [NSRange] {
+        var ranges: [NSRange] = []
+        var start: Int?
+        let nsText = text as NSString
+        var location = 0
+        while location < nsText.length {
+            let lineRange = nsText.lineRange(for: NSRange(location: location, length: 0))
+            let line = nsText.substring(with: lineRange).trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.hasPrefix("```") {
+                if let from = start {
+                    ranges.append(NSRange(location: from, length: NSMaxRange(lineRange) - from))
+                    start = nil
+                } else {
+                    start = lineRange.location
+                }
+            }
+            location = NSMaxRange(lineRange)
+        }
+        if let from = start { ranges.append(NSRange(location: from, length: nsText.length - from)) }
+        return ranges
+    }
+}

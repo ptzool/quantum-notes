@@ -1,0 +1,365 @@
+import AppKit
+import QuantumNotesCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct NoteEditorView: View {
+    @EnvironmentObject private var app: AppState
+    @StateObject private var controller = EditorController()
+    let noteID: UUID
+    @LocalState private var showPreview = false
+    @LocalState private var newTag = ""
+    @LocalState private var importing = false
+    @LocalState private var pickingLink = false
+    @LocalState private var linkSearch = ""
+    @LocalState private var dropTargeted = false
+
+    var body: some View {
+        if let note = app.notes[noteID] {
+            VStack(alignment: .leading, spacing: 0) {
+                header(note)
+                if !showPreview { formatBar }
+                content(note)
+                footer(note)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.background)
+            .overlay {
+                if dropTargeted {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [8]))
+                        .padding(8).allowsHitTesting(false)
+                }
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                app.addAttachments(urls.filter(\.isFileURL), to: noteID)
+                return true
+            } isTargeted: { dropTargeted = $0 }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+                if case .success(let urls) = result { app.addAttachments(urls, to: noteID) }
+            }
+            .inspector(isPresented: $app.showHistory) {
+                HistoryPanel(noteID: noteID)
+                    .inspectorColumnWidth(min: 260, ideal: 330, max: 480)
+            }
+        }
+    }
+
+    // MARK: - Header
+
+    private func header(_ note: Note) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("Cím", text: binding(\.title))
+                .font(.system(size: 32, weight: .bold))
+                .textFieldStyle(.plain)
+            HStack(spacing: 14) {
+                Menu {
+                    Picker("Mappa", selection: folderBinding) {
+                        Text("Mappa nélkül").tag(UUID?.none)
+                        ForEach(app.folderRows, id: \.folder.id) { row in
+                            Text(String(repeating: "  ", count: row.depth) + row.folder.name).tag(Optional(row.folder.id))
+                        }
+                    }
+                } label: {
+                    Label(folderName(note), systemImage: "folder")
+                }
+                .menuStyle(.borderlessButton).fixedSize()
+                Label(note.modifiedAt.formatted(.dateTime.year().month().day().hour().minute()), systemImage: "clock")
+                Label("\(wordCount(note.body)) szó", systemImage: "text.word.spacing")
+                Spacer()
+                Picker("Mód", selection: $showPreview) {
+                    Image(systemName: "pencil").tag(false)
+                    Image(systemName: "eye").tag(true)
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(width: 84)
+                .help("Szerkesztés / előnézet")
+            }
+            .font(.callout).foregroundStyle(.secondary)
+            tagRow(note)
+        }
+        .padding(.horizontal, 28).padding(.top, 22).padding(.bottom, 12)
+    }
+
+    private func folderName(_ note: Note) -> String {
+        note.folderID.flatMap { app.folders[$0]?.name } ?? "Mappa nélkül"
+    }
+
+    private func wordCount(_ text: String) -> Int {
+        text.split { $0.isWhitespace || $0.isNewline }.count
+    }
+
+    private func tagRow(_ note: Note) -> some View {
+        HStack(spacing: 6) {
+            ForEach(note.tags, id: \.self) { tag in
+                HStack(spacing: 4) {
+                    Text("#\(tag)")
+                    Button { app.removeTag(tag, from: noteID) } label: { Image(systemName: "xmark") .font(.system(size: 8, weight: .bold)) }
+                        .buttonStyle(.plain)
+                }
+                .font(.callout)
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .background(.tint.opacity(0.14), in: .capsule)
+            }
+            Image(systemName: "tag").foregroundStyle(.tertiary)
+            TextField("új címke", text: $newTag)
+                .textFieldStyle(.plain)
+                .frame(width: 100)
+                .onSubmit {
+                    app.addTag(newTag, to: noteID)
+                    newTag = ""
+                }
+        }
+    }
+
+    // MARK: - Formatting bar
+
+    private var formatBar: some View {
+        HStack(spacing: 2) {
+            formatButton("bold", "Félkövér (**)") { controller.wrapSelection(prefix: "**", suffix: "**", placeholder: "szöveg") }
+            formatButton("italic", "Dőlt (*)") { controller.wrapSelection(prefix: "*", suffix: "*", placeholder: "szöveg") }
+            formatButton("textformat.size", "Címsor") { controller.toggleLinePrefix("## ") }
+            formatButton("list.bullet", "Lista") { controller.toggleLinePrefix("- ") }
+            formatButton("quote.opening", "Idézet") { controller.toggleLinePrefix("> ") }
+            formatButton("chevron.left.forwardslash.chevron.right", "Kód") { controller.wrapSelection(prefix: "`", suffix: "`", placeholder: "kód") }
+            Divider().frame(height: 16).padding(.horizontal, 6)
+            formatButton("link", "Hivatkozás másik jegyzetre ([[ ]])") { pickingLink = true }
+                .popover(isPresented: $pickingLink, arrowEdge: .bottom) { linkPicker }
+            formatButton("paperclip", "Melléklet hozzáadása") { importing = true }
+            Spacer()
+        }
+        .padding(.horizontal, 24).padding(.vertical, 4)
+        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 8))
+        .padding(.horizontal, 22).padding(.bottom, 6)
+    }
+
+    private func formatButton(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 26, height: 22) }
+            .buttonStyle(.borderless)
+            .help(help)
+    }
+
+    private var linkPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Jegyzet keresése…", text: $linkSearch).textFieldStyle(.roundedBorder)
+            let matches = app.notes.values
+                .filter { $0.id != noteID && !$0.title.isEmpty && (linkSearch.isEmpty || $0.title.localizedCaseInsensitiveContains(linkSearch)) }
+                .sorted { $0.modifiedAt > $1.modifiedAt }
+            if matches.isEmpty {
+                Text("Nincs találat").foregroundStyle(.secondary).padding(.vertical, 8)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(matches.prefix(30)) { other in
+                        Button {
+                            controller.insert("[[\(other.title)]]")
+                            pickingLink = false
+                            linkSearch = ""
+                        } label: {
+                            Label(other.title, systemImage: "note.text").frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain).padding(.vertical, 3)
+                    }
+                }
+            }
+            .frame(maxHeight: 220)
+            Text("Új jegyzet létrehozásához írd be: [[Új cím]], majd kattints rá.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(12).frame(width: 300)
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder private func content(_ note: Note) -> some View {
+        Group {
+            if showPreview {
+                ScrollView {
+                    MarkdownPreview(text: Linkify.markdown(note.body, notes: app.notes.values))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 28).padding(.vertical, 12)
+                }
+                .environment(\.openURL, OpenURLAction { url in
+                    guard let target = Linkify.target(of: url) else { return .systemAction }
+                    app.openLink(target)
+                    return .handled
+                })
+            } else {
+                MarkdownEditor(
+                    text: binding(\.body), controller: controller,
+                    knownTitles: Set(app.notes.values.map { MarkdownStyle.titleKey($0.title) }),
+                    onOpenLink: { app.openLink($0) }
+                )
+                .padding(.horizontal, 24)
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    // MARK: - Footer: attachments and backlinks
+
+    private func footer(_ note: Note) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            attachmentSection(note)
+            backlinkSection
+        }
+        .padding(.horizontal, 28).padding(.vertical, 12)
+    }
+
+    private func attachmentSection(_ note: Note) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("Mellékletek (\(note.attachments.count))", systemImage: "paperclip").font(.subheadline.bold())
+                Spacer()
+                Button("Hozzáadás…") { importing = true }.controlSize(.small)
+            }
+            if note.attachments.isEmpty {
+                Text("Húzz ide egy vagy több fájlt, vagy használd a Hozzáadás gombot.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(note.attachments) { ref in
+                HStack(spacing: 10) {
+                    Image(systemName: Self.symbol(for: ref.fileName)).font(.title3).foregroundStyle(.tint).frame(width: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(ref.fileName).lineLimit(1)
+                        Text(ByteCountFormatter.string(fromByteCount: Int64(ref.size), countStyle: .file))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Mentés másként…") { app.exportAttachment(ref) }.controlSize(.small)
+                    Button(role: .destructive) { app.removeAttachment(ref, from: noteID) } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless)
+                }
+                .padding(8)
+                .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 8))
+            }
+        }
+    }
+
+    @ViewBuilder private var backlinkSection: some View {
+        let backlinks = app.backlinks(for: noteID)
+        if !backlinks.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Hivatkozások erre (\(backlinks.count))", systemImage: "arrow.turn.down.left").font(.subheadline.bold())
+                ForEach(backlinks) { other in
+                    Button { app.openNote(other.id) } label: { Label(other.displayTitle, systemImage: "note.text") }
+                        .buttonStyle(.link)
+                }
+            }
+        }
+    }
+
+    private static func symbol(for fileName: String) -> String {
+        switch (fileName as NSString).pathExtension.lowercased() {
+        case "pdf": "doc.richtext"
+        case "png", "jpg", "jpeg", "gif", "heic", "webp", "tiff": "photo"
+        case "zip", "gz", "tar", "7z": "doc.zipper"
+        case "txt", "md", "rtf": "doc.text"
+        case "mp3", "wav", "m4a", "flac": "waveform"
+        case "mp4", "mov", "mkv": "film"
+        default: "doc"
+        }
+    }
+
+    private func binding(_ keyPath: WritableKeyPath<Note, String>) -> Binding<String> {
+        Binding(
+            get: { app.notes[noteID]?[keyPath: keyPath] ?? "" },
+            set: { value in app.updateNote(noteID) { $0[keyPath: keyPath] = value } }
+        )
+    }
+
+    private var folderBinding: Binding<UUID?> {
+        Binding(get: { app.notes[noteID]?.folderID }, set: { app.moveNote(noteID, to: $0) })
+    }
+}
+
+/// Turns `[[Cím]]` into Markdown links with a private URL scheme the preview and editor understand.
+enum Linkify {
+    static func markdown(_ text: String, notes: Dictionary<UUID, Note>.Values) -> String {
+        var result = text as NSString
+        for link in NoteLinks.parse(text).reversed() {
+            let known = NoteLinks.resolve(link.target, in: notes) != nil
+            let label = link.label.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+            let encoded = link.target.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+            let markdown = "[\(known ? "" : "＋ ")\(label)](\(MarkdownStyle.linkScheme)://open?target=\(encoded))"
+            result = result.replacingCharacters(in: link.range, with: markdown) as NSString
+        }
+        return result as String
+    }
+
+    static func target(of url: URL) -> String? {
+        guard url.scheme == MarkdownStyle.linkScheme else { return nil }
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "target" }?.value
+    }
+}
+
+/// Minimal Markdown renderer: headings, bullet lists, quotes, code fences and inline styles.
+struct MarkdownPreview: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .heading(let level, let content):
+                    inline(content).font(.system(size: [28, 22, 18, 16, 14, 13][min(level, 6) - 1], weight: .bold))
+                case .bullet(let content):
+                    HStack(alignment: .firstTextBaseline) { Text("•"); inline(content) }
+                case .numbered(let number, let content):
+                    HStack(alignment: .firstTextBaseline) { Text(number).monospacedDigit(); inline(content) }
+                case .rule:
+                    Divider()
+                case .quote(let content):
+                    inline(content).foregroundStyle(.secondary).padding(.leading, 10)
+                        .overlay(alignment: .leading) { Rectangle().fill(.secondary).frame(width: 2) }
+                case .code(let content):
+                    Text(content).font(.system(.callout, design: .monospaced)).padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary, in: .rect(cornerRadius: 6))
+                case .paragraph(let content):
+                    inline(content).lineSpacing(4)
+                }
+            }
+        }
+        .textSelection(.enabled)
+    }
+
+    private enum Block {
+        case heading(Int, String), bullet(String), numbered(String, String), quote(String), code(String), paragraph(String), rule
+    }
+
+    private var blocks: [Block] {
+        var result: [Block] = []
+        var code: [String]?
+        for line in text.components(separatedBy: "\n") {
+            if line.hasPrefix("```") {
+                if let lines = code { result.append(.code(lines.joined(separator: "\n"))); code = nil } else { code = [] }
+            } else if code != nil {
+                code?.append(line)
+            } else if let level = headingLevel(line) {
+                result.append(.heading(level, String(line.dropFirst(level + 1))))
+            } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+                result.append(.bullet(String(line.dropFirst(2))))
+            } else if ["---", "***", "___"].contains(line.trimmingCharacters(in: .whitespaces)) {
+                result.append(.rule)
+            } else if let dot = line.firstIndex(of: "."), !line[..<dot].isEmpty, line[..<dot].allSatisfy(\.isNumber),
+                      line[line.index(after: dot)...].hasPrefix(" ") {
+                result.append(.numbered(String(line[...dot]), String(line[line.index(dot, offsetBy: 2)...])))
+            } else if line.hasPrefix("> ") {
+                result.append(.quote(String(line.dropFirst(2))))
+            } else if !line.trimmingCharacters(in: .whitespaces).isEmpty {
+                result.append(.paragraph(line))
+            }
+        }
+        if let lines = code { result.append(.code(lines.joined(separator: "\n"))) }
+        return result
+    }
+
+    private func headingLevel(_ line: String) -> Int? {
+        let hashes = line.prefix { $0 == "#" }.count
+        return (1...6).contains(hashes) && line.dropFirst(hashes).hasPrefix(" ") ? hashes : nil
+    }
+
+    private func inline(_ content: String) -> Text {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return Text((try? AttributedString(markdown: content, options: options)) ?? AttributedString(content))
+    }
+}

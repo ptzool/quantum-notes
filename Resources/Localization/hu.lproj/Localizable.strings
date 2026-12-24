@@ -3,7 +3,7 @@
 "%@ (korábbi verzió)" = "%@ (korábbi verzió)";
 "%@ jóváhagyva. Az új eszközön add meg a jelszót." = "%@ jóváhagyva. Az új eszközön add meg a jelszót.";
 "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított)." = "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított).";
-"%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.";
+"%lld fájl visszaállítva, a mentés eredete ellenőrizve." = "%lld fájl visszaállítva, a mentés eredete ellenőrizve.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld jegyzet ebben a mappában és az almappáiban";
 "%lld jegyzet exportálva: %@" = "%lld jegyzet exportálva: %@";
 "%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak." = "%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak.";
@@ -39,6 +39,7 @@
 "A manifest sérült, hamisított vagy nem ehhez a széfhez tartozik." = "A manifest sérült, hamisított vagy nem ehhez a széfhez tartozik.";
 "A melléklet túl nagy (maximum 256 MB)." = "A melléklet túl nagy (maximum 256 MB).";
 "A mentett fájl titkosítatlan lesz." = "A mentett fájl titkosítatlan lesz.";
+"A mentés csak akkor áll vissza, ha a jelszó és a kliens kulcs megnyitja, és a mentést ugyanennek a széfnek a kulcsa írta alá. Különben egyetlen fájl sem íródik ki." = "A mentés csak akkor áll vissza, ha a jelszó és a kliens kulcs megnyitja, és a mentést ugyanennek a széfnek a kulcsa írta alá. Különben egyetlen fájl sem íródik ki.";
 "A mentés egyetlen fájl, ami a titkosított széf fájljait tartalmazza, ML-DSA-87 aláírással. Megnyitásához ugyanaz a jelszó és kliens kulcs kell, mint a széfhez." = "A mentés egyetlen fájl, ami a titkosított széf fájljait tartalmazza, ML-DSA-87 aláírással. Megnyitásához ugyanaz a jelszó és kliens kulcs kell, mint a széfhez.";
 "A mentési mappa nem lehet a széf mappájában." = "A mentési mappa nem lehet a széf mappájában.";
 "A módosítások mentéskor jelennek meg itt." = "A módosítások mentéskor jelennek meg itt.";
@@ -92,7 +93,6 @@
 "Felosztás: %lld / %lld rész" = "Felosztás: %lld / %lld rész";
 "Figyelem: %lld fájl nem olvasható." = "Figyelem: %lld fájl nem olvasható.";
 "Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre." = "Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre.";
-"Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik.";
 "FileVault beállítása…" = "FileVault beállítása…";
 "Folytatáshoz írd be: igen " = "Folytatáshoz írd be: igen ";
 "Frissítés Argon2id-re" = "Frissítés Argon2id-re";
@@ -107,6 +107,7 @@
 "Használj legalább két fajta karaktert (kis/nagybetű, szám, szimbólum)." = "Használj legalább két fajta karaktert (kis/nagybetű, szám, szimbólum).";
 "Helyreállítási kulcs" = "Helyreállítási kulcs";
 "Helyreállítási kulcs (vagy az első rész): " = "Helyreállítási kulcs (vagy az első rész): ";
+"Helyreállítási kulcs (üresen hagyható, ha ezen a Macen már használtad a széfet)" = "Helyreállítási kulcs (üresen hagyható, ha ezen a Macen már használtad a széfet)";
 "Helyreállítási kulcs felosztása" = "Helyreállítási kulcs felosztása";
 "Helyreállítási kulcs részei" = "Helyreállítási kulcs részei";
 "Helyreállítási kulcs, vagy a részek soronként" = "Helyreállítási kulcs, vagy a részek soronként";
@@ -251,6 +252,7 @@
 "Vissza az előző jegyzethez" = "Vissza az előző jegyzethez";
 "Visszaállítod a jegyzetet erre a verzióra?" = "Visszaállítod a jegyzetet erre a verzióra?";
 "Visszaállítás" = "Visszaállítás";
+"Visszaállítás mentésből" = "Visszaállítás mentésből";
 "Visszaállítás mentésből…" = "Visszaállítás mentésből…";
 "Visszaállítás: a zárolt/üres indítóképernyőn a „Visszaállítás mentésből…” gombbal." = "Visszaállítás: a zárolt/üres indítóképernyőn a „Visszaállítás mentésből…” gombbal.";
 "Visszaállítás…" = "Visszaállítás…";
@@ -265,6 +267,7 @@
 "Zárolt széf" = "Zárolt széf";
 "Zárolás" = "Zárolás";
 "a mentési mappa nem lehet a széf mappájában" = "a mentési mappa nem lehet a széf mappájában";
+"a mentést nem ennek a széfnek a kulcsa írta alá" = "a mentést nem ennek a széfnek a kulcsa írta alá";
 "a részek nem ugyanabból a felosztásból valók" = "a részek nem ugyanabból a felosztásból valók";
 "a titok mérete nem 256 bit" = "a titok mérete nem 256 bit";
 "aktuális" = "aktuális";
@@ -280,6 +283,7 @@
 "fájlnév" = "fájlnév";
 "hibás formátum" = "hibás formátum";
 "hitelesítés sikertelen" = "hitelesítés sikertelen";
+"hiányzó vagy sérült vault.json" = "hiányzó vagy sérült vault.json";
 "igen" = "igen";
 "ismeretlen verzió" = "ismeretlen verzió";
 "ismétlődő útvonal" = "ismétlődő útvonal";

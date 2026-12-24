@@ -24,7 +24,7 @@ private func temp(_ prefix: String) -> URL {
         #expect(remaining.count == 3)
         #expect(remaining.map(\.lastPathComponent) == created.suffix(3).reversed().map(\.lastPathComponent))
 
-        _ = try BackupArchive.restore(from: remaining[0], to: restored)
+        _ = try BackupArchive.restore(from: remaining[0], to: restored, password: password, clientKey: clientKey)
         let reopened = try Vault.unlock(at: restored, password: password, clientKey: clientKey)
         #expect(reopened.notes[note.id]?.body == "tartalom")
     }

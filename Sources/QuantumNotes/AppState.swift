@@ -145,7 +145,6 @@ final class AppState: ObservableObject {
     private var backgroundTasks: [Task<Void, Never>] = []
     private var activityMonitor: Any?
     private var lastActivity = Date()
-    private var restoredSigner: Data?
     /// Decoded inline images, in memory only. Cleared on lock.
     private let imageCache = NSCache<NSUUID, NSImage>()
     private var backedUpSequence: UInt64?
@@ -324,15 +323,6 @@ final class AppState: ObservableObject {
         purgeExpiredTrash()
         phase = .unlocked
         startBackgroundWork()
-        verifyRestoredSigner(vault)
-    }
-
-    private func verifyRestoredSigner(_ vault: Vault) {
-        guard let signer = restoredSigner else { return }
-        restoredSigner = nil
-        if (try? vault.signingPublicKey()) != signer {
-            errorMessage = L10n.tr("Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik.")
-        }
     }
 
     // MARK: - Client key and device enrollment
@@ -589,13 +579,37 @@ final class AppState: ObservableObject {
         }
     }
 
-    func restoreBackup(from archive: URL, into directory: URL) async {
+    /// Restores a backup after checking that it comes from the vault these credentials open
+    /// (see `BackupArchive.restore`), then opens it. `recoveryKey` may be empty when this Mac
+    /// still has the vault's client key in the Keychain.
+    func restoreBackup(from archive: URL, into directory: URL, password: String, recoveryKey: String) async {
+        var restored = false
         await perform {
-            let result = try await Task.detached { try BackupArchive.restore(from: archive, to: directory) }.value
-            self.restoredSigner = result.signerPublicKey
-            self.infoMessage = L10n.tr("%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.", result.fileCount)
+            let info = try await Task.detached { try BackupArchive.inspect(archive) }.value
+            let account = SecretAccount.clientKey(info.vaultID)
+            let clientKey: SymmetricKey
+            if !recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                clientKey = try RecoveryKey.decodeAny(recoveryKey)
+            } else if var data = try await self.secrets.load(account: account, biometric: false, prompt: "") {
+                clientKey = SymmetricKey(data: data)
+                data.wipe()
+            } else {
+                throw VaultError.invalidRecoveryKey
+            }
+            let result = try await Task.detached {
+                try BackupArchive.restore(
+                    from: archive, to: directory, password: password, clientKey: clientKey,
+                    stateDirectory: Vault.defaultStateDirectory
+                )
+            }.value
+            var bytes = clientKey.withUnsafeBytes { Data($0) }
+            defer { bytes.wipe() }
+            try self.secrets.save(bytes, account: account, biometric: false)
+            self.infoMessage = L10n.tr("%lld fájl visszaállítva, a mentés eredete ellenőrizve.", result.fileCount)
             await self.chooseVaultFolder(directory)
+            restored = true
         }
+        if restored { await unlock(password: password) }
     }
 
     // MARK: - FileVault

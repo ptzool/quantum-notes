@@ -3,7 +3,7 @@
 "%@ (korábbi verzió)" = "%@ (frühere Version)";
 "%@ jóváhagyva. Az új eszközön add meg a jelszót." = "%@ genehmigt. Gib auf dem neuen Gerät das Passwort ein.";
 "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított)." = "%lld Dateien sind nicht lesbar (beschädigt oder mit einem anderen Schlüssel verschlüsselt).";
-"%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld Dateien wiederhergestellt. Gib das ursprüngliche Passwort und den Client-Schlüssel ein.";
+"%lld fájl visszaállítva, a mentés eredete ellenőrizve." = "%lld Dateien wiederhergestellt; die Herkunft des Backups wurde geprüft.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld Notizen in diesem Ordner und seinen Unterordnern";
 "%lld jegyzet exportálva: %@" = "%lld Notizen exportiert: %@";
 "%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak." = "%lld Notizen und %lld Unterordner werden in den Papierkorb gelegt. Beim Wiederherstellen einer Notiz werden auch ihre Ordner wiederhergestellt.";
@@ -39,6 +39,7 @@
 "A manifest sérült, hamisított vagy nem ehhez a széfhez tartozik." = "Das Manifest ist beschädigt, gefälscht oder gehört nicht zu diesem Tresor.";
 "A melléklet túl nagy (maximum 256 MB)." = "Der Anhang ist zu groß (höchstens 256 MB).";
 "A mentett fájl titkosítatlan lesz." = "Die gespeicherte Datei ist unverschlüsselt.";
+"A mentés csak akkor áll vissza, ha a jelszó és a kliens kulcs megnyitja, és a mentést ugyanennek a széfnek a kulcsa írta alá. Különben egyetlen fájl sem íródik ki." = "Das Backup wird nur wiederhergestellt, wenn Passwort und Client-Schlüssel es öffnen und es mit dem Schlüssel desselben Tresors signiert wurde. Sonst wird keine einzige Datei geschrieben.";
 "A mentés egyetlen fájl, ami a titkosított széf fájljait tartalmazza, ML-DSA-87 aláírással. Megnyitásához ugyanaz a jelszó és kliens kulcs kell, mint a széfhez." = "Ein Backup ist eine einzelne Datei mit den verschlüsselten Dateien des Tresors, signiert mit ML-DSA-87. Zum Öffnen sind dasselbe Passwort und derselbe Client-Schlüssel nötig wie für den Tresor.";
 "A mentési mappa nem lehet a széf mappájában." = "Der Backup-Ordner darf nicht im Tresorordner liegen.";
 "A módosítások mentéskor jelennek meg itt." = "Änderungen erscheinen hier beim Speichern.";
@@ -92,7 +93,6 @@
 "Felosztás: %lld / %lld rész" = "Aufteilung: %lld von %lld Teilen";
 "Figyelem: %lld fájl nem olvasható." = "Achtung: %lld Dateien sind nicht lesbar.";
 "Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre." = "Achtung: FileVault ist ausgeschaltet; das System kann Speicherinhalte unverschlüsselt auf die Festplatte schreiben.";
-"Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Achtung: Der Signierer des wiederhergestellten Backups stimmt nicht mit dem Schlüssel dieses Tresors überein. Das Backup stammt nicht aus diesem Tresor.";
 "FileVault beállítása…" = "FileVault einrichten…";
 "Folytatáshoz írd be: igen " = "Zum Fortfahren eingeben: ja ";
 "Frissítés Argon2id-re" = "Auf Argon2id aktualisieren";
@@ -107,6 +107,7 @@
 "Használj legalább két fajta karaktert (kis/nagybetű, szám, szimbólum)." = "Verwende mindestens zwei Zeichenarten (Klein-/Großbuchstaben, Ziffern, Symbole).";
 "Helyreállítási kulcs" = "Wiederherstellungsschlüssel";
 "Helyreállítási kulcs (vagy az első rész): " = "Wiederherstellungsschlüssel (oder erster Teil): ";
+"Helyreállítási kulcs (üresen hagyható, ha ezen a Macen már használtad a széfet)" = "Wiederherstellungsschlüssel (leer lassen, wenn du den Tresor auf diesem Mac schon verwendet hast)";
 "Helyreállítási kulcs felosztása" = "Wiederherstellungsschlüssel aufteilen";
 "Helyreállítási kulcs részei" = "Teile des Wiederherstellungsschlüssels";
 "Helyreállítási kulcs, vagy a részek soronként" = "Wiederherstellungsschlüssel oder die Teile, einer pro Zeile";
@@ -251,6 +252,7 @@
 "Vissza az előző jegyzethez" = "Zurück zur vorherigen Notiz";
 "Visszaállítod a jegyzetet erre a verzióra?" = "Notiz auf diese Version zurücksetzen?";
 "Visszaállítás" = "Wiederherstellen";
+"Visszaállítás mentésből" = "Aus Backup wiederherstellen";
 "Visszaállítás mentésből…" = "Aus Backup wiederherstellen…";
 "Visszaállítás: a zárolt/üres indítóképernyőn a „Visszaállítás mentésből…” gombbal." = "Wiederherstellen: über die Schaltfläche „Aus Backup wiederherstellen…“ auf dem gesperrten oder leeren Startbildschirm.";
 "Visszaállítás…" = "Wiederherstellen…";
@@ -265,6 +267,7 @@
 "Zárolt széf" = "Gesperrter Tresor";
 "Zárolás" = "Sperren";
 "a mentési mappa nem lehet a széf mappájában" = "der Backup-Ordner darf nicht im Tresorordner liegen";
+"a mentést nem ennek a széfnek a kulcsa írta alá" = "das Backup wurde nicht mit dem Schlüssel dieses Tresors signiert";
 "a részek nem ugyanabból a felosztásból valók" = "die Teile stammen nicht aus derselben Aufteilung";
 "a titok mérete nem 256 bit" = "das Geheimnis ist nicht 256 Bit lang";
 "aktuális" = "aktuell";
@@ -280,6 +283,7 @@
 "fájlnév" = "Dateiname";
 "hibás formátum" = "ungültiges Format";
 "hitelesítés sikertelen" = "Authentifizierung fehlgeschlagen";
+"hiányzó vagy sérült vault.json" = "fehlende oder beschädigte vault.json";
 "igen" = "ja";
 "ismeretlen verzió" = "unbekannte Version";
 "ismétlődő útvonal" = "doppelter Pfad";

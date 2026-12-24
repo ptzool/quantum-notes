@@ -41,7 +41,7 @@ private func temp(_ prefix: String) -> URL {
         let target = temp("qn-hd-out")
         defer { for url in [file, target] { try? FileManager.default.removeItem(at: url) } }
         try archive.write(to: file)
-        #expect(throws: VaultError.self) { try BackupArchive.restore(from: file, to: target) }
+        #expect(throws: VaultError.self) { try BackupArchive.restore(from: file, to: target, password: password, clientKey: SymmetricKey(size: .bits256)) }
         #expect(!FileManager.default.fileExists(atPath: target.path))
     }
 
@@ -69,7 +69,7 @@ private func temp(_ prefix: String) -> URL {
         append(UInt32(publicKey.count)); forged.append(publicKey)
         try forged.write(to: archive)
 
-        #expect(throws: VaultError.self) { try BackupArchive.restore(from: archive, to: target) }
+        #expect(throws: VaultError.self) { try BackupArchive.restore(from: archive, to: target, password: password, clientKey: SymmetricKey(size: .bits256)) }
         #expect(!FileManager.default.fileExists(atPath: target.path))
         #expect(!FileManager.default.fileExists(atPath: target.deletingLastPathComponent().appendingPathComponent("escape.txt").path))
     }

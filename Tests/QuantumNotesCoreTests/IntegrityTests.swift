@@ -190,7 +190,7 @@ private struct Fixture {
             try? FileManager.default.removeItem(at: restored)
         }
         try BackupArchive.export(vault: f.vault, to: archive)
-        _ = try BackupArchive.restore(from: archive, to: restored)
+        _ = try BackupArchive.restore(from: archive, to: restored, password: password, clientKey: f.clientKey)
         let vault = try Vault.unlock(at: restored, password: password, clientKey: f.clientKey, stateDirectory: f.state)
         #expect(vault.integrityIssues.isEmpty)
     }

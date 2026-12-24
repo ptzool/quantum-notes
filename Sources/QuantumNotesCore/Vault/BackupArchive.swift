@@ -15,12 +15,25 @@ public enum BackupArchive {
     private static let magic = Data("QNBK1\n".utf8)
     private static let allowedTopLevel: Set<String> = ["notes", "folders", "attachments", "devices"]
 
-    public struct RestoreResult: Sendable {
-        /// ML-DSA-87 public key that signed the archive. Compare with
-        /// `Vault.signingPublicKey()` after unlocking to authenticate the origin.
-        public let signerPublicKey: Data
+    /// What an archive says about itself, after its signature was checked against the key it
+    /// carries. That alone does not prove where it came from; `restore` does.
+    public struct Info: Sendable {
+        public let vaultID: UUID
         public let createdAt: Date
         public let fileCount: Int
+    }
+
+    public struct RestoreResult: Sendable {
+        public let vaultID: UUID
+        public let createdAt: Date
+        public let fileCount: Int
+    }
+
+    private struct Parsed {
+        let createdAt: Date
+        let entries: [(path: String, data: Data)]
+        let signerPublicKey: Data
+        let header: VaultHeader
     }
 
     public static func export(vault: Vault, to url: URL) throws {
@@ -46,8 +59,51 @@ public enum BackupArchive {
         try Vault.write(body, to: url)
     }
 
+    /// Reads and checks an archive without credentials, e.g. to find its vault id.
+    public static func inspect(_ url: URL) throws -> Info {
+        let parsed = try parse(url)
+        return Info(vaultID: parsed.header.vaultID, createdAt: parsed.createdAt, fileCount: parsed.entries.count)
+    }
+
     /// Verifies the archive and writes it into `directory` (which must not contain a vault).
-    public static func restore(from url: URL, to directory: URL) throws -> RestoreResult {
+    ///
+    /// Strict origin check: the password and client key must open the archive's own
+    /// `vault.json`, and the archive must be signed by the ML-DSA-87 key derived from that
+    /// vault's master key. A backup re-signed by anyone else, or one these credentials do not
+    /// open, is rejected before a single file is written. With a `stateDirectory`, wrong
+    /// passwords count towards the unlock delay.
+    public static func restore(
+        from url: URL, to directory: URL, password: String, clientKey: SymmetricKey, stateDirectory: URL? = nil
+    ) throws -> RestoreResult {
+        let parsed = try parse(url)
+        guard !Vault.exists(at: directory) else { throw VaultError.vaultAlreadyExists }
+        try verifyOrigin(parsed, password: password, clientKey: clientKey, stateDirectory: stateDirectory)
+        try Vault.createDirectory(directory)
+        for entry in parsed.entries {
+            let target = directory.appendingPathComponent(entry.path)
+            try Vault.createDirectory(target.deletingLastPathComponent())
+            try Vault.write(entry.data, to: target)
+        }
+        return RestoreResult(vaultID: parsed.header.vaultID, createdAt: parsed.createdAt, fileCount: parsed.entries.count)
+    }
+
+    private static func verifyOrigin(_ parsed: Parsed, password: String, clientKey: SymmetricKey, stateDirectory: URL?) throws {
+        let header = parsed.header
+        var masterBytes = try Vault.throttled(stateDirectory, header.vaultID) {
+            try Vault.openPasswordSlot(header: header, password: password, clientKey: clientKey)
+        }
+        defer { masterBytes.wipe() }
+        let masterKey = SymmetricKey(data: masterBytes)
+        guard Vault.keyCheckMatches(header: header, masterKey: masterKey) else { throw VaultError.invalidCredentials }
+        var seed = KeySchedule.signingSeed(master: masterKey)
+        defer { seed.wipe() }
+        let expected = try MLDSA87.PrivateKey(seedRepresentation: seed, publicKey: nil).publicKey.rawRepresentation
+        guard expected == parsed.signerPublicKey else {
+            throw VaultError.invalidBackup("a mentést nem ennek a széfnek a kulcsa írta alá")
+        }
+    }
+
+    private static func parse(_ url: URL) throws -> Parsed {
         let archive = try Data(contentsOf: url)
         var reader = ByteReader(data: archive)
         guard try reader.read(count: magic.count) == magic else { throw VaultError.invalidBackup("formátum") }
@@ -68,21 +124,21 @@ public enum BackupArchive {
         let publicKeyBytes = try reader.read(count: try reader.readSize(UInt32.self))
         guard reader.isAtEnd else { throw VaultError.invalidBackup("felesleges adat") }
 
-        let publicKey = try MLDSA87.PublicKey(rawRepresentation: publicKeyBytes)
-        guard publicKey.isValidSignature(signature, for: archive.prefix(signedLength)) else {
+        guard let publicKey = try? MLDSA87.PublicKey(rawRepresentation: publicKeyBytes),
+              publicKey.isValidSignature(signature, for: archive.prefix(signedLength)) else {
             throw VaultError.invalidBackup("az aláírás érvénytelen")
         }
-        guard !Vault.exists(at: directory) else { throw VaultError.vaultAlreadyExists }
         // Validate everything before the first byte is written, so a bad archive leaves nothing behind.
         for entry in entries { try validate(path: entry.path) }
         guard Set(entries.map(\.path)).count == entries.count else { throw VaultError.invalidBackup("ismétlődő útvonal") }
-        try Vault.createDirectory(directory)
-        for entry in entries {
-            let target = directory.appendingPathComponent(entry.path)
-            try Vault.createDirectory(target.deletingLastPathComponent())
-            try Vault.write(entry.data, to: target)
+        guard let headerData = entries.first(where: { $0.path == Vault.headerFile })?.data,
+              let header = try? Vault.decoder.decode(VaultHeader.self, from: headerData) else {
+            throw VaultError.invalidBackup("hiányzó vagy sérült vault.json")
         }
-        return RestoreResult(signerPublicKey: publicKeyBytes, createdAt: createdAt, fileCount: entries.count)
+        guard (1...2).contains(header.version), header.version == header.kdf.headerVersion else {
+            throw VaultError.unsupportedVersion(header.version)
+        }
+        return Parsed(createdAt: createdAt, entries: entries, signerPublicKey: publicKeyBytes, header: header)
     }
 
     /// Rejects absolute paths, `..` segments and anything outside the known vault layout.

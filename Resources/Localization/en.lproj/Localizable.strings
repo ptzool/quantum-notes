@@ -3,7 +3,7 @@
 "%@ (korábbi verzió)" = "%@ (earlier version)";
 "%@ jóváhagyva. Az új eszközön add meg a jelszót." = "%@ approved. Enter the password on the new device.";
 "%lld fájl nem olvasható (sérült vagy más kulccsal titkosított)." = "%lld files cannot be read (damaged or encrypted with another key).";
-"%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld files restored. Enter the original password and client key.";
+"%lld fájl visszaállítva, a mentés eredete ellenőrizve." = "%lld files restored; the backup's origin was verified.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld notes in this folder and its subfolders";
 "%lld jegyzet exportálva: %@" = "%lld notes exported: %@";
 "%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak." = "%lld notes and %lld subfolders will be moved to the trash. Restoring a note also restores its folders.";
@@ -39,6 +39,7 @@
 "A manifest sérült, hamisított vagy nem ehhez a széfhez tartozik." = "The manifest is damaged, forged, or does not belong to this vault.";
 "A melléklet túl nagy (maximum 256 MB)." = "The attachment is too large (maximum 256 MB).";
 "A mentett fájl titkosítatlan lesz." = "The saved file will be unencrypted.";
+"A mentés csak akkor áll vissza, ha a jelszó és a kliens kulcs megnyitja, és a mentést ugyanennek a széfnek a kulcsa írta alá. Különben egyetlen fájl sem íródik ki." = "The backup is restored only if the password and client key open it and it was signed by the same vault's key. Otherwise not a single file is written.";
 "A mentés egyetlen fájl, ami a titkosított széf fájljait tartalmazza, ML-DSA-87 aláírással. Megnyitásához ugyanaz a jelszó és kliens kulcs kell, mint a széfhez." = "A backup is a single file containing the encrypted vault files, signed with ML-DSA-87. Opening it requires the same password and client key as the vault.";
 "A mentési mappa nem lehet a széf mappájában." = "The backup folder cannot be inside the vault folder.";
 "A módosítások mentéskor jelennek meg itt." = "Changes appear here when they are saved.";
@@ -92,7 +93,6 @@
 "Felosztás: %lld / %lld rész" = "Split: %lld of %lld shares";
 "Figyelem: %lld fájl nem olvasható." = "Warning: %lld files cannot be read.";
 "Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre." = "Warning: FileVault is off; the system may write memory contents to disk unencrypted.";
-"Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Warning: the signer of the restored backup does not match this vault’s key. The backup does not come from this vault.";
 "FileVault beállítása…" = "Set up FileVault…";
 "Folytatáshoz írd be: igen " = "To continue, type: yes ";
 "Frissítés Argon2id-re" = "Upgrade to Argon2id";
@@ -107,6 +107,7 @@
 "Használj legalább két fajta karaktert (kis/nagybetű, szám, szimbólum)." = "Use at least two kinds of characters (lowercase/uppercase, digits, symbols).";
 "Helyreállítási kulcs" = "Recovery key";
 "Helyreállítási kulcs (vagy az első rész): " = "Recovery key (or the first share): ";
+"Helyreállítási kulcs (üresen hagyható, ha ezen a Macen már használtad a széfet)" = "Recovery key (leave empty if you used this vault on this Mac before)";
 "Helyreállítási kulcs felosztása" = "Split recovery key";
 "Helyreállítási kulcs részei" = "Recovery key shares";
 "Helyreállítási kulcs, vagy a részek soronként" = "Recovery key, or the shares one per line";
@@ -251,6 +252,7 @@
 "Vissza az előző jegyzethez" = "Back to the previous note";
 "Visszaállítod a jegyzetet erre a verzióra?" = "Restore the note to this version?";
 "Visszaállítás" = "Restore";
+"Visszaállítás mentésből" = "Restore from backup";
 "Visszaállítás mentésből…" = "Restore from backup…";
 "Visszaállítás: a zárolt/üres indítóképernyőn a „Visszaállítás mentésből…” gombbal." = "Restore: use the “Restore from backup…” button on the locked or empty start screen.";
 "Visszaállítás…" = "Restore…";
@@ -265,6 +267,7 @@
 "Zárolt széf" = "Locked vault";
 "Zárolás" = "Lock";
 "a mentési mappa nem lehet a széf mappájában" = "the backup folder cannot be inside the vault folder";
+"a mentést nem ennek a széfnek a kulcsa írta alá" = "the backup was not signed by this vault's key";
 "a részek nem ugyanabból a felosztásból valók" = "the shares are not from the same split";
 "a titok mérete nem 256 bit" = "the secret is not 256 bits long";
 "aktuális" = "current";
@@ -280,6 +283,7 @@
 "fájlnév" = "file name";
 "hibás formátum" = "invalid format";
 "hitelesítés sikertelen" = "authentication failed";
+"hiányzó vagy sérült vault.json" = "missing or damaged vault.json";
 "igen" = "yes";
 "ismeretlen verzió" = "unknown version";
 "ismétlődő útvonal" = "duplicate path";

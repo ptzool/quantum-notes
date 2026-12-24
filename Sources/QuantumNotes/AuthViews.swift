@@ -24,10 +24,18 @@ private struct AuthCard<Content: View>: View {
     }
 }
 
+/// A backup waiting for credentials: the file and the folder it will be restored into.
+private struct PendingRestore: Identifiable {
+    let id = UUID()
+    let archive: URL
+    let directory: URL
+}
+
 struct SetupView: View {
     @EnvironmentObject private var app: AppState
     @LocalState private var password = ""
     @LocalState private var confirmation = ""
+    @LocalState private var pendingRestore: PendingRestore?
 
     var body: some View {
         AuthCard(
@@ -58,6 +66,9 @@ struct SetupView: View {
                 }
                 Divider()
                 Button("Visszaállítás mentésből…") { restore() }
+                    .sheet(item: $pendingRestore) { pending in
+                        RestoreCredentialsSheet(pending: pending)
+                    }
             }
             .textFieldStyle(.roundedBorder)
         }
@@ -83,7 +94,7 @@ struct SetupView: View {
         target.canCreateDirectories = true
         target.message = L10n.tr("Válaszd ki az üres mappát, ahová a széf visszaáll.")
         guard target.runModal() == .OK, let directory = target.url else { return }
-        Task { await app.restoreBackup(from: archive, into: directory.appendingPathComponent("Vault")) }
+        pendingRestore = PendingRestore(archive: archive, directory: directory.appendingPathComponent("Vault"))
     }
 }
 
@@ -209,5 +220,43 @@ struct SharesSheet: View {
         .padding(28)
         .frame(width: 640)
         .interactiveDismissDisabled()
+    }
+}
+
+/// Asks for the credentials that prove the backup belongs to the user's vault.
+private struct RestoreCredentialsSheet: View {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+    let pending: PendingRestore
+    @LocalState private var password = ""
+    @LocalState private var recoveryKey = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Visszaállítás mentésből", systemImage: "externaldrive.badge.checkmark").font(.title3.bold())
+            Text(pending.archive.lastPathComponent).font(.callout.monospaced()).foregroundStyle(.secondary)
+            Text("A mentés csak akkor áll vissza, ha a jelszó és a kliens kulcs megnyitja, és a mentést ugyanennek a széfnek a kulcsa írta alá. Különben egyetlen fájl sem íródik ki.")
+                .font(.callout)
+            SecureField("Jelszó", text: $password).textFieldStyle(.roundedBorder)
+            TextField("Helyreállítási kulcs (üresen hagyható, ha ezen a Macen már használtad a széfet)", text: $recoveryKey, axis: .vertical)
+                .lineLimit(1...4)
+                .textFieldStyle(.roundedBorder)
+                .font(.body.monospaced())
+            HStack {
+                Spacer()
+                Button("Mégse") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Visszaállítás") {
+                    let (value, key) = (password, recoveryKey)
+                    password = ""
+                    recoveryKey = ""
+                    dismiss()
+                    Task { await app.restoreBackup(from: pending.archive, into: pending.directory, password: value, recoveryKey: key) }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(password.isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(width: 480)
     }
 }

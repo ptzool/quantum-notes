@@ -179,8 +179,9 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
         try vault.save(note)
         try BackupArchive.export(vault: vault, to: archive)
 
-        let result = try BackupArchive.restore(from: archive, to: restored)
-        #expect(result.signerPublicKey == (try vault.signingPublicKey()))
+        let result = try BackupArchive.restore(from: archive, to: restored, password: password, clientKey: clientKey)
+        #expect(result.vaultID == vault.header.vaultID)
+        #expect(try BackupArchive.inspect(archive).vaultID == vault.header.vaultID)
         let reopened = try Vault.unlock(at: restored, password: password, clientKey: clientKey)
         #expect(reopened.notes[note.id]?.title == "backup me")
         #expect(try reopened.attachmentData(ref) == Data("pdf".utf8))
@@ -189,24 +190,28 @@ private func allFileContents(in directory: URL) -> [URL: Data] {
     @Test func tamperedBackupIsRejected() throws {
         let dir = tempDirectory(), restored = tempDirectory(), archive = tempDirectory()
         defer { for url in [dir, restored, archive] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         try vault.save(Note(title: "x"))
         try BackupArchive.export(vault: vault, to: archive)
         var data = try Data(contentsOf: archive)
         data[100] ^= 0x01
         try data.write(to: archive)
-        #expect(throws: VaultError.self) { try BackupArchive.restore(from: archive, to: restored) }
+        #expect(throws: VaultError.self) {
+            try BackupArchive.restore(from: archive, to: restored, password: password, clientKey: clientKey)
+        }
         #expect(!Vault.exists(at: restored))
     }
 
     @Test func truncatedBackupIsRejected() throws {
         let dir = tempDirectory(), restored = tempDirectory(), archive = tempDirectory()
         defer { for url in [dir, restored, archive] { try? FileManager.default.removeItem(at: url) } }
-        let (vault, _) = try Vault.create(at: dir, password: password, kdf: .testing)
+        let (vault, clientKey) = try Vault.create(at: dir, password: password, kdf: .testing)
         try BackupArchive.export(vault: vault, to: archive)
         let data = try Data(contentsOf: archive)
         try data.prefix(data.count / 2).write(to: archive)
-        #expect(throws: VaultError.self) { try BackupArchive.restore(from: archive, to: restored) }
+        #expect(throws: VaultError.self) {
+            try BackupArchive.restore(from: archive, to: restored, password: password, clientKey: clientKey)
+        }
     }
 }
 

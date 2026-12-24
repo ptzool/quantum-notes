@@ -103,6 +103,12 @@ public final class Vault: @unchecked Sendable {
         return try open(directory: directory, header: header, masterKey: SymmetricKey(data: masterBytes), stateDirectory: stateDirectory)
     }
 
+    static func keyCheckMatches(header: VaultHeader, masterKey: SymmetricKey) -> Bool {
+        let checkKey = KeySchedule.fileKey(master: masterKey, kind: .header, id: header.vaultID)
+        let check = try? Sealed.open(header.keyCheck, key: checkKey, aad: Sealed.aad(kind: .header, id: header.vaultID, label: "check"))
+        return check == keyCheckPlaintext
+    }
+
     static func openPasswordSlot(header: VaultHeader, password: String, clientKey: SymmetricKey) throws -> Data {
         let kek = try KeySchedule.passwordKEK(password: password, clientKey: clientKey, kdf: header.kdf)
         do {
@@ -129,10 +135,7 @@ public final class Vault: @unchecked Sendable {
     private static func open(
         directory: URL, header: VaultHeader, masterKey: SymmetricKey, stateDirectory: URL?
     ) throws -> Vault {
-        let checkKey = KeySchedule.fileKey(master: masterKey, kind: .header, id: header.vaultID)
-        guard let check = try? Sealed.open(header.keyCheck, key: checkKey, aad: Sealed.aad(kind: .header, id: header.vaultID, label: "check")),
-              check == keyCheckPlaintext
-        else { throw VaultError.invalidCredentials }
+        guard keyCheckMatches(header: header, masterKey: masterKey) else { throw VaultError.invalidCredentials }
         let vault = Vault(directory: directory, header: header, masterKey: masterKey, stateDirectory: stateDirectory)
         try vault.completeInterruptedRotation()
         _ = vault.syncFromDisk()

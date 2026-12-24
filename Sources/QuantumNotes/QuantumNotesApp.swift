@@ -56,13 +56,17 @@ struct RootView: View {
     @EnvironmentObject private var app: AppState
 
     var body: some View {
-        Group {
-            switch app.phase {
-            case .setup: SetupView()
-            case .locked: LockedView()
-            case .needsClientKey: ClientKeyView()
-            case .unlocked: MainView()
+        VStack(spacing: 0) {
+            if app.fileVaultOff, !app.fileVaultWarningHidden { FileVaultBanner() }
+            Group {
+                switch app.phase {
+                case .setup: SetupView()
+                case .locked: LockedView()
+                case .needsClientKey: ClientKeyView()
+                case .unlocked: MainView()
+                }
             }
+            .frame(maxHeight: .infinity)
         }
         .overlay { if app.isBusy { ProgressView().controlSize(.large).padding(24).background(.regularMaterial, in: .rect(cornerRadius: 12)) } }
         .alert("Hiba", isPresented: Binding(get: { app.errorMessage != nil }, set: { if !$0 { app.errorMessage = nil } })) {
@@ -81,5 +85,26 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { app.recoveryKeyToShow != nil }, set: { if !$0 { app.recoveryKeyToShow = nil } })) {
             RecoveryKeySheet(key: app.recoveryKeyToShow ?? "")
         }
+    }
+}
+
+/// Shown when FileVault is off: swap, the sleep image and temporary files could then hold
+/// decrypted note text in plain form on the disk.
+private struct FileVaultBanner: View {
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.lock").foregroundStyle(.orange)
+            Text("A FileVault ki van kapcsolva. A széf fájljai így is titkosítottak, de a rendszer által lemezre írt memóriatartalom (swap, alvási kép, ideiglenes fájlok) titkosítatlan maradhat.")
+                .font(.callout)
+            Spacer()
+            Button("FileVault beállítása…") { app.openFileVaultSettings() }
+            Button { app.fileVaultWarningHidden = true } label: { Image(systemName: "xmark") }
+                .buttonStyle(.borderless)
+                .help("Elrejtés a következő indításig")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(.orange.opacity(0.15))
     }
 }

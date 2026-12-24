@@ -14,6 +14,7 @@
 "%lld verzió" = "%lld verzió";
 "15 percenként" = "15 percenként";
 "6 óránként" = "6 óránként";
+"A FileVault ki van kapcsolva. A széf fájljai így is titkosítottak, de a rendszer által lemezre írt memóriatartalom (swap, alvási kép, ideiglenes fájlok) titkosítatlan maradhat." = "A FileVault ki van kapcsolva. A széf fájljai így is titkosítottak, de a rendszer által lemezre írt memóriatartalom (swap, alvási kép, ideiglenes fájlok) titkosítatlan maradhat.";
 "A Touch ID nem érhető el." = "A Touch ID nem érhető el.";
 "A célmappa nem üres: %@" = "A célmappa nem üres: %@";
 "A címke %lld jegyzetről lekerül. A jegyzetek megmaradnak." = "A címke %lld jegyzetről lekerül. A jegyzetek megmaradnak.";
@@ -75,6 +76,7 @@
 "Ebben a mappában már van széf." = "Ebben a mappában már van széf.";
 "Elfogadom az aktuális állapotot" = "Elfogadom az aktuális állapotot";
 "Elmentettem a kulcsot biztonságos helyre." = "Elmentettem a kulcsot biztonságos helyre.";
+"Elrejtés a következő indításig" = "Elrejtés a következő indításig";
 "Előbb válassz mentési mappát." = "Előbb válassz mentési mappát.";
 "Előzmények" = "Előzmények";
 "Ennek a jegyzetnek a tartalma erre a verzióra cserélődik." = "Ennek a jegyzetnek a tartalma erre a verzióra cserélődik.";
@@ -89,7 +91,9 @@
 "Feloldás Touch ID-val" = "Feloldás Touch ID-val";
 "Felosztás: %lld / %lld rész" = "Felosztás: %lld / %lld rész";
 "Figyelem: %lld fájl nem olvasható." = "Figyelem: %lld fájl nem olvasható.";
+"Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre." = "Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre.";
 "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik.";
+"FileVault beállítása…" = "FileVault beállítása…";
 "Folytatáshoz írd be: igen " = "Folytatáshoz írd be: igen ";
 "Frissítés Argon2id-re" = "Frissítés Argon2id-re";
 "Félkövér (**)" = "Félkövér (**)";

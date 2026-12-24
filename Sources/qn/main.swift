@@ -231,6 +231,9 @@ func run() async throws {
     let known: Set = ["list", "show", "search", "tags", "folders", "attachment", "export"]
     guard known.contains(command) else { throw CLIError(L10n.tr("Ismeretlen parancs: %@", command) + "\n\n" + usage) }
 
+    if DiskEncryption.fileVaultStatus() == .off {
+        printError(L10n.tr("Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre."))
+    }
     let vault = try await openVault(path: vaultPath, forceRecoveryKey: forceRecovery)
     for issue in vault.integrityIssues { printError(L10n.tr("Integritás: %@", "\(issue)")) }
     if !vault.unreadableFiles.isEmpty { printError(L10n.tr("Figyelem: %lld fájl nem olvasható.", vault.unreadableFiles.count)) }

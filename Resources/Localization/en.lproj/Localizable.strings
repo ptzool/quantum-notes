@@ -14,6 +14,7 @@
 "%lld verzió" = "%lld versions";
 "15 percenként" = "Every 15 minutes";
 "6 óránként" = "Every 6 hours";
+"A FileVault ki van kapcsolva. A széf fájljai így is titkosítottak, de a rendszer által lemezre írt memóriatartalom (swap, alvási kép, ideiglenes fájlok) titkosítatlan maradhat." = "FileVault is off. The vault files are still encrypted, but memory the system writes to disk (swap, sleep image, temporary files) may stay unencrypted.";
 "A Touch ID nem érhető el." = "Touch ID is not available.";
 "A célmappa nem üres: %@" = "The target folder is not empty: %@";
 "A címke %lld jegyzetről lekerül. A jegyzetek megmaradnak." = "The tag will be removed from %lld notes. The notes themselves are kept.";
@@ -75,6 +76,7 @@
 "Ebben a mappában már van széf." = "There is already a vault in this folder.";
 "Elfogadom az aktuális állapotot" = "Accept the current state";
 "Elmentettem a kulcsot biztonságos helyre." = "I have saved the key in a safe place.";
+"Elrejtés a következő indításig" = "Hide until next launch";
 "Előbb válassz mentési mappát." = "Choose a backup folder first.";
 "Előzmények" = "History";
 "Ennek a jegyzetnek a tartalma erre a verzióra cserélődik." = "The content of this note will be replaced with this version.";
@@ -89,7 +91,9 @@
 "Feloldás Touch ID-val" = "Unlock with Touch ID";
 "Felosztás: %lld / %lld rész" = "Split: %lld of %lld shares";
 "Figyelem: %lld fájl nem olvasható." = "Warning: %lld files cannot be read.";
+"Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre." = "Warning: FileVault is off; the system may write memory contents to disk unencrypted.";
 "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Warning: the signer of the restored backup does not match this vault’s key. The backup does not come from this vault.";
+"FileVault beállítása…" = "Set up FileVault…";
 "Folytatáshoz írd be: igen " = "To continue, type: yes ";
 "Frissítés Argon2id-re" = "Upgrade to Argon2id";
 "Félkövér (**)" = "Bold (**)";

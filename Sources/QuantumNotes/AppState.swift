@@ -41,6 +41,9 @@ final class AppState: ObservableObject {
     /// Password KDF of the open vault, for the security settings.
     @Published var kdfDescription = ""
     @Published var kdfOutdated = false
+    /// True when FileVault is off on the startup disk; the warning can be hidden until next launch.
+    @Published var fileVaultOff = false
+    @Published var fileVaultWarningHidden = false
     @Published var vaultURL: URL
     @Published private(set) var backStack: [UUID] = []
     @Published var collapsedFolders: Set<UUID> = []
@@ -178,6 +181,7 @@ final class AppState: ObservableObject {
     // MARK: - Bootstrap and lifecycle
 
     func bootstrap() async {
+        checkFileVault()
         guard Vault.exists(at: vaultURL), let header = try? Vault.readHeader(at: vaultURL) else {
             phase = .setup
             return
@@ -591,6 +595,25 @@ final class AppState: ObservableObject {
             self.restoredSigner = result.signerPublicKey
             self.infoMessage = L10n.tr("%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.", result.fileCount)
             await self.chooseVaultFolder(directory)
+        }
+    }
+
+    // MARK: - FileVault
+
+    private func checkFileVault() {
+        Task {
+            let status = await Task.detached { DiskEncryption.fileVaultStatus() }.value
+            fileVaultOff = status == .off
+        }
+    }
+
+    func openFileVaultSettings() {
+        let candidates = [
+            "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?FileVault",
+            "x-apple.systempreferences:com.apple.preference.security?FileVault",
+        ]
+        for candidate in candidates {
+            if let url = URL(string: candidate), NSWorkspace.shared.open(url) { return }
         }
     }
 

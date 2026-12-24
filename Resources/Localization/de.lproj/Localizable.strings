@@ -14,6 +14,7 @@
 "%lld verzió" = "%lld Versionen";
 "15 percenként" = "Alle 15 Minuten";
 "6 óránként" = "Alle 6 Stunden";
+"A FileVault ki van kapcsolva. A széf fájljai így is titkosítottak, de a rendszer által lemezre írt memóriatartalom (swap, alvási kép, ideiglenes fájlok) titkosítatlan maradhat." = "FileVault ist ausgeschaltet. Die Tresordateien bleiben verschlüsselt, aber Speicherinhalte, die das System auf die Festplatte schreibt (Swap, Ruhezustandsabbild, temporäre Dateien), können unverschlüsselt bleiben.";
 "A Touch ID nem érhető el." = "Touch ID ist nicht verfügbar.";
 "A célmappa nem üres: %@" = "Der Zielordner ist nicht leer: %@";
 "A címke %lld jegyzetről lekerül. A jegyzetek megmaradnak." = "Das Tag wird von %lld Notizen entfernt. Die Notizen bleiben erhalten.";
@@ -75,6 +76,7 @@
 "Ebben a mappában már van széf." = "In diesem Ordner gibt es bereits einen Tresor.";
 "Elfogadom az aktuális állapotot" = "Aktuellen Zustand akzeptieren";
 "Elmentettem a kulcsot biztonságos helyre." = "Ich habe den Schlüssel an einem sicheren Ort gespeichert.";
+"Elrejtés a következő indításig" = "Bis zum nächsten Start ausblenden";
 "Előbb válassz mentési mappát." = "Wähle zuerst einen Backup-Ordner.";
 "Előzmények" = "Verlauf";
 "Ennek a jegyzetnek a tartalma erre a verzióra cserélődik." = "Der Inhalt dieser Notiz wird durch diese Version ersetzt.";
@@ -89,7 +91,9 @@
 "Feloldás Touch ID-val" = "Mit Touch ID entsperren";
 "Felosztás: %lld / %lld rész" = "Aufteilung: %lld von %lld Teilen";
 "Figyelem: %lld fájl nem olvasható." = "Achtung: %lld Dateien sind nicht lesbar.";
+"Figyelem: a FileVault ki van kapcsolva, a rendszer titkosítatlanul írhat memóriatartalmat a lemezre." = "Achtung: FileVault ist ausgeschaltet; das System kann Speicherinhalte unverschlüsselt auf die Festplatte schreiben.";
 "Figyelem: a visszaállított mentés aláírója nem egyezik ennek a széfnek a kulcsával. A mentés nem ebből a széfből származik." = "Achtung: Der Signierer des wiederhergestellten Backups stimmt nicht mit dem Schlüssel dieses Tresors überein. Das Backup stammt nicht aus diesem Tresor.";
+"FileVault beállítása…" = "FileVault einrichten…";
 "Folytatáshoz írd be: igen " = "Zum Fortfahren eingeben: ja ";
 "Frissítés Argon2id-re" = "Auf Argon2id aktualisieren";
 "Félkövér (**)" = "Fett (**)";

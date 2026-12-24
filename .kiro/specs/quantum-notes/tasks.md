@@ -24,7 +24,7 @@
   - [x] 8.3 Beállítások: auto-zárolás, Touch ID, jelszócsere, eszközjóváhagyás, backup
   - [x] 8.4 Automatikus zárolás (inaktivitás, alvó mód, képernyőzár)
 - [x] 9. Parancssori eszköz `qn` (11)
-- [x] 10. Core tesztcsomag és README (jelenleg 106 teszt)
+- [x] 10. Core tesztcsomag és README (jelenleg 111 teszt)
 
 ## Tervezett: biztonság
 
@@ -73,7 +73,7 @@
 - [x] 19. Jegyzetek közti hivatkozások (`[[cím]]`, `[[cím|szöveg]]`), visszahivatkozások, kattintásra ugrás, hiányzó cél létrehozása
 - [ ] 20. Összefésülés ütközéskor (verziótörténet vagy ütközési másolat)
 - [x] 21a. Jegyzetek verziótörténete (oldalsó panel, diff, visszaállítás)
-- [x] 21b. Szemétkosár visszaállítással, végleges törléssel, ürítéssel és automatikus lejárattal
+- [x] 21b. Szemétkosár visszaállítással, végleges törléssel, ürítéssel és automatikus lejárattal; mappa törlésekor a teljes almappa-szerkezet és a jegyzetek a kukába kerülnek, visszaállításkor a mappák is visszajönnek
 - [x] 22a. Importálás Joplinból (JEX és RAW): jegyzetfüzetek, címkék, teendők, mellékletek, hivatkozások
 - [ ] 22b. Importálás Obsidian mappából
 - [ ] 23. iOS alkalmazás a Core könyvtárra építve (Secure Enclave, `SecureEnclave.MLKEM1024`, ugyanaz a párosítási folyamat)

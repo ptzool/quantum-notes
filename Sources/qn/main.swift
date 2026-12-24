@@ -128,7 +128,7 @@ func commandTags(_ vault: Vault) {
 }
 
 func commandFolders(_ vault: Vault) {
-    for path in vault.folders.keys.map({ folderPath($0, in: vault) }).sorted() { print(path) }
+    for path in vault.folders.values.filter({ !$0.isTrashed }).map({ folderPath($0.id, in: vault) }).sorted() { print(path) }
 }
 
 func commandAttachment(_ vault: Vault, _ args: [String]) throws {

@@ -720,6 +720,7 @@ final class AppState: ObservableObject {
         guard let vault else { return }
         do {
             store(try vault.restoreFromTrash(id))
+            folders = vault.folders // restoring a note may bring back its trashed folders
             if selectedNoteID == id { selectedNoteID = nil }
         } catch {
             fail(error)
@@ -923,7 +924,7 @@ final class AppState: ObservableObject {
     private func computeFolderNoteCounts() -> [UUID: Int] {
         var direct: [UUID: Int] = [:]
         for note in liveNotes {
-            if let folderID = note.folderID, folders[folderID] != nil { direct[folderID, default: 0] += 1 }
+            if let folderID = note.folderID, isLiveFolder(folderID) { direct[folderID, default: 0] += 1 }
         }
         var totals: [UUID: Int] = [:]
         for (folderID, count) in direct {
@@ -938,12 +939,21 @@ final class AppState: ObservableObject {
     }
 
     var unfiledNoteCount: Int {
-        derived.value("unfiled", version: contentVersion) { liveNotes.count { $0.folderID == nil } }
+        derived.value("unfiled", version: contentVersion) { liveNotes.count(where: isUnfiled) }
     }
+
+    func isLiveFolder(_ id: UUID) -> Bool { folders[id].map { !$0.isTrashed } ?? false }
+
+    /// Live notes without a usable folder: none set, or one that is missing or in the trash
+    /// (which can happen when another device trashed the folder meanwhile).
+    func isUnfiled(_ note: Note) -> Bool { note.folderID.map { !isLiveFolder($0) } ?? true }
+
+    /// Folder name shown for a trashed note, so the trash tells where it came from.
+    func folderName(of note: Note) -> String? { note.folderID.flatMap { folders[$0]?.name } }
 
     /// Display rows without the contents of collapsed folders.
     var visibleFolderRows: [(folder: Folder, depth: Int, hasChildren: Bool)] {
-        let parents = Set(folders.values.compactMap(\.parentID))
+        let parents = Set(folders.values.filter { !$0.isTrashed }.compactMap(\.parentID))
         var result: [(folder: Folder, depth: Int, hasChildren: Bool)] = []
         var hiddenBelow: Int?
         for row in folderRows {
@@ -970,11 +980,14 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Moves the folder, its subfolders and all their notes to the trash.
     func deleteFolder(_ id: UUID) {
         guard let vault else { return }
+        let subtree = folderSubtree(id)
+        for note in liveNotes where note.folderID.map(subtree.contains) == true { flushPendingSave(note.id) }
         do {
-            try vault.deleteFolder(id)
-            if selection == .folder(id) { selection = .all }
+            try vault.moveFolderToTrash(id)
+            if case .folder(let selected) = selection, subtree.contains(selected) { selection = .all }
             refreshFromVault()
         } catch {
             fail(error)
@@ -992,7 +1005,7 @@ final class AppState: ObservableObject {
 
     private func computeFolderRows() -> [(folder: Folder, depth: Int)] {
         func rows(parent: UUID?, depth: Int) -> [(Folder, Int)] {
-            folders.values.filter { $0.parentID == parent }
+            folders.values.filter { $0.parentID == parent && !$0.isTrashed }
                 .sorted {
                     $0.level != $1.level
                         ? $0.level > $1.level
@@ -1031,7 +1044,7 @@ final class AppState: ObservableObject {
         case .all: break
         case .tag(let value): tag = value
         case .folder(let id): folderIDs = descendantIDs(of: id).union([id])
-        case .unfiled: allowed = Set(liveNotes.filter { $0.folderID == nil }.map(\.id))
+        case .unfiled: allowed = Set(liveNotes.filter(isUnfiled).map(\.id))
         case .trash: allowed = Set(notes.values.filter(\.isTrashed).map(\.id))
         }
         let found = index.search(query: searchText, tag: tag, folderIDs: folderIDs, allowedIDs: allowed).compactMap { notes[$0] }

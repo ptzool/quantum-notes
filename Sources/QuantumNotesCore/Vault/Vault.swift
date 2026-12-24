@@ -225,7 +225,8 @@ public final class Vault: @unchecked Sendable {
         folders[folder.id] = folder
     }
 
-    /// Removes the folder. Child folders and notes move to the deleted folder's parent.
+    /// Removes the folder for good. Child folders and notes move to the deleted folder's parent.
+    /// The app uses `moveFolderToTrash` instead, which keeps everything restorable.
     public func deleteFolder(_ id: UUID) throws {
         guard let folder = folders[id] else { throw VaultError.notFound }
         for var child in folders.values where child.parentID == id {
@@ -236,6 +237,10 @@ public final class Vault: @unchecked Sendable {
             note.folderID = folder.parentID
             try save(note)
         }
+        try removeFolderPermanently(id)
+    }
+
+    func removeFolderPermanently(_ id: UUID) throws {
         try removeFile(directory: "folders", id: id, ext: "qf")
         folders[id] = nil
     }

@@ -6,6 +6,7 @@
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld jegyzet ebben a mappában és az almappáiban";
 "%lld jegyzet exportálva: %@" = "%lld jegyzet exportálva: %@";
+"%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak." = "%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak.";
 "%lld jegyzet és a mellékleteik véglegesen törlődnek." = "%lld jegyzet és a mellékleteik véglegesen törlődnek.";
 "%lld nap után" = "%lld nap után";
 "%lld perc inaktivitás után" = "%lld perc inaktivitás után";
@@ -227,7 +228,6 @@
 "Szétosztottam és eltettem a részeket." = "Szétosztottam és eltettem a részeket.";
 "Sérült vagy hamisított adat: %@" = "Sérült vagy hamisított adat: %@";
 "Touch ID" = "Touch ID";
-"Törlés" = "Törlés";
 "Törlés mindenhonnan" = "Törlés mindenhonnan";
 "Törlöd a(z) #%@ címkét?" = "Törlöd a(z) #%@ címkét?";
 "Törölt címke: %@" = "Törölt címke: %@";
@@ -291,8 +291,10 @@
 "vannak olvashatatlan fájlok" = "vannak olvashatatlan fájlok";
 "váratlan útvonal: %@" = "váratlan útvonal: %@";
 "Általános" = "Általános";
+"Áthelyezed a kukába a(z) „%@” mappát?" = "Áthelyezed a kukába a(z) „%@” mappát?";
 "Áthelyezés" = "Áthelyezés";
 "Áthelyezés a kukába" = "Áthelyezés a kukába";
+"Áthelyezés a kukába…" = "Áthelyezés a kukába…";
 "Átnevezés…" = "Átnevezés…";
 "Érvénytelen helyreállítási kulcs." = "Érvénytelen helyreállítási kulcs.";
 "Érvénytelen kulcsrészek: %@" = "Érvénytelen kulcsrészek: %@";

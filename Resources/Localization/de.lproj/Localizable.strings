@@ -6,6 +6,7 @@
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld Dateien wiederhergestellt. Gib das ursprüngliche Passwort und den Client-Schlüssel ein.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld Notizen in diesem Ordner und seinen Unterordnern";
 "%lld jegyzet exportálva: %@" = "%lld Notizen exportiert: %@";
+"%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak." = "%lld Notizen und %lld Unterordner werden in den Papierkorb gelegt. Beim Wiederherstellen einer Notiz werden auch ihre Ordner wiederhergestellt.";
 "%lld jegyzet és a mellékleteik véglegesen törlődnek." = "%lld Notizen und ihre Anhänge werden endgültig gelöscht.";
 "%lld nap után" = "Nach %lld Tagen";
 "%lld perc inaktivitás után" = "Nach %lld Minuten Inaktivität";
@@ -227,7 +228,6 @@
 "Szétosztottam és eltettem a részeket." = "Ich habe die Teile verteilt und aufbewahrt.";
 "Sérült vagy hamisított adat: %@" = "Beschädigte oder manipulierte Daten: %@";
 "Touch ID" = "Touch ID";
-"Törlés" = "Löschen";
 "Törlés mindenhonnan" = "Überall löschen";
 "Törlöd a(z) #%@ címkét?" = "Tag #%@ löschen?";
 "Törölt címke: %@" = "Entferntes Tag: %@";
@@ -291,8 +291,10 @@
 "vannak olvashatatlan fájlok" = "es gibt nicht lesbare Dateien";
 "váratlan útvonal: %@" = "unerwarteter Pfad: %@";
 "Általános" = "Allgemein";
+"Áthelyezed a kukába a(z) „%@” mappát?" = "Den Ordner „%@“ in den Papierkorb legen?";
 "Áthelyezés" = "Verschieben";
 "Áthelyezés a kukába" = "In den Papierkorb legen";
+"Áthelyezés a kukába…" = "In den Papierkorb legen…";
 "Átnevezés…" = "Umbenennen…";
 "Érvénytelen helyreállítási kulcs." = "Ungültiger Wiederherstellungsschlüssel.";
 "Érvénytelen kulcsrészek: %@" = "Ungültige Schlüsselteile: %@";

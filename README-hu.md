@@ -29,7 +29,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (106 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (111 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 
@@ -88,7 +88,7 @@ Amit nem tervezünk: saját szinkronszerver, felhőfiók, valódi kvantumkulcs-s
 - **Rendezés:** az eszköztár fel-le nyilas menüjében szempont és irány választható. Kézi sorrendhez húzd egy jegyzetet egy másik helyére a listában, ekkor a lista átáll a „Kézi” rendezésre. Keresés közben a találati sorrend érvényes.
 - **Hivatkozás:** `[[Jegyzet címe]]` vagy `[[Jegyzet címe|megjelenő szöveg]]`. A szerkesztőben és az előnézetben is kattintásra odaugrik, a narancssárga hivatkozás még nem létező jegyzetre mutat, kattintásra létrejön. A bal felső nyíl visszalép. A cím alapján keres, kis/nagybetű és ékezet nélkül.
 - **Előzmények:** az eszköztár óra gombja oldalsó panelt nyit a jegyzet módosításaival. Az 5 percen belüli mentések egy verzióba olvadnak, legfeljebb 60 verzió marad. A visszaállítás megerősítést kér, és a felülírt állapot külön verzióként megmarad. A rögzítés a Beállítások › Általánosban kapcsolható ki.
-- **Kuka:** a törlés (helyi menü, ⌫, vagy ráhúzás a Kukára) a mellékletekkel és előzményekkel együtt a kukába teszi a jegyzetet. A kukában lévő jegyzet csak olvasható, a helyi menüből vagy a felső sávból visszaállítható vagy véglegesen törölhető. A „Kuka ürítése…” mindent töröl belőle. Az automatikus ürítés a Beállítások › Általános alatt állítható (7, 30, 90 nap vagy soha, alapból 30). A kuka-állapot a jegyzettel együtt szinkronizálódik, így a többi eszközön is látszik. A `qn` a kukában lévő jegyzeteket nem mutatja.
+- **Kuka:** a törlés (helyi menü, ⌫, vagy ráhúzás a Kukára) a mellékletekkel és előzményekkel együtt a kukába teszi a jegyzetet. Mappa törlésekor a mappa az almappáival és az összes jegyzetével együtt a kukába kerül, egy jegyzet visszaállításakor a mappái is visszaállnak. A kukában lévő jegyzet csak olvasható, a helyi menüből vagy a felső sávból visszaállítható vagy véglegesen törölhető. A „Kuka ürítése…” mindent töröl belőle. Az automatikus ürítés a Beállítások › Általános alatt állítható (7, 30, 90 nap vagy soha, alapból 30). A kuka-állapot a jegyzettel együtt szinkronizálódik, így a többi eszközön is látszik. A `qn` a kukában lévő jegyzeteket nem mutatja.
 - **Címkék:** a címkére jobb gombbal „Címke törlése…” az összes jegyzetről leveszi.
 - **Automatikus mentés:** Beállítások › Mentés. Megadott mappába időbélyeges `QuantumNotes-ÉÉÉÉHHNN-ÓÓPPMM.qnbackup` fájlokat készít (15 percenként, óránként, 6 óránként vagy naponta), csak ha volt változás. Zároláskor is ment, ha maradt mentetlen változás. A megadott darabszám fölötti régi automatikus mentéseket törli, más fájlhoz nem nyúl. Csak feloldott széfnél fut.
 - **Képek:** képernyőképet vagy másolt képet ⌘V-vel, képfájlt ráhúzással vagy a fénykép gombbal lehet beilleszteni. A kép titkosított mellékletként tárolódik, a szövegbe `![név](attachment:<azonosító>)` kerül, amit az előnézet kirajzol. A képeket csak a memóriában dekódolja, titkosítatlanul nem írja lemezre. A `qn export` ezeket a hivatkozásokat az exportált fájlokra írja át.

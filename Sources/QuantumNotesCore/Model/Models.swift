@@ -86,9 +86,13 @@ public struct Folder: Codable, Hashable, Identifiable, Sendable {
     public var level: Int
     /// Name of a palette color (see `FolderColor`); nil means the default tint.
     public var color: String?
+    /// Set while the folder is in the trash together with its notes.
+    public var deletedAt: Date?
+
+    public var isTrashed: Bool { deletedAt != nil }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, parentID, modifiedAt, icon, level, color
+        case id, name, parentID, modifiedAt, icon, level, color, deletedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -100,6 +104,7 @@ public struct Folder: Codable, Hashable, Identifiable, Sendable {
         icon = try c.decodeIfPresent(String.self, forKey: .icon)
         level = min(max(try c.decodeIfPresent(Int.self, forKey: .level) ?? 0, 0), Self.maxLevel)
         color = try c.decodeIfPresent(String.self, forKey: .color)
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 
     public init(

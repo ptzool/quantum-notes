@@ -6,6 +6,7 @@
 "%lld fájl visszaállítva. Add meg az eredeti jelszót és kliens kulcsot." = "%lld files restored. Enter the original password and client key.";
 "%lld jegyzet ebben a mappában és az almappáiban" = "%lld notes in this folder and its subfolders";
 "%lld jegyzet exportálva: %@" = "%lld notes exported: %@";
+"%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak." = "%lld notes and %lld subfolders will be moved to the trash. Restoring a note also restores its folders.";
 "%lld jegyzet és a mellékleteik véglegesen törlődnek." = "%lld notes and their attachments will be deleted permanently.";
 "%lld nap után" = "After %lld days";
 "%lld perc inaktivitás után" = "After %lld minutes of inactivity";
@@ -227,7 +228,6 @@
 "Szétosztottam és eltettem a részeket." = "I have distributed and stored the shares.";
 "Sérült vagy hamisított adat: %@" = "Damaged or tampered data: %@";
 "Touch ID" = "Touch ID";
-"Törlés" = "Delete";
 "Törlés mindenhonnan" = "Delete everywhere";
 "Törlöd a(z) #%@ címkét?" = "Delete the tag #%@?";
 "Törölt címke: %@" = "Removed tag: %@";
@@ -291,8 +291,10 @@
 "vannak olvashatatlan fájlok" = "there are unreadable files";
 "váratlan útvonal: %@" = "unexpected path: %@";
 "Általános" = "General";
+"Áthelyezed a kukába a(z) „%@” mappát?" = "Move the folder “%@” to the trash?";
 "Áthelyezés" = "Move";
 "Áthelyezés a kukába" = "Move to trash";
+"Áthelyezés a kukába…" = "Move to trash…";
 "Átnevezés…" = "Rename…";
 "Érvénytelen helyreállítási kulcs." = "Invalid recovery key.";
 "Érvénytelen kulcsrészek: %@" = "Invalid key shares: %@";

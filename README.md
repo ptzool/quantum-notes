@@ -31,7 +31,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 106 tests.
+A working first version for daily use (0.x). The Core layer is covered by 111 tests.
 
 ### Writing
 
@@ -90,7 +90,7 @@ Not planned: a sync server, cloud accounts, or real quantum key distribution (QK
 - **Sorting:** the toolbar menu with the up-down arrows picks the key and direction. For manual order, drag a note to another position in the list, which switches the list to "Manual". While searching, the match order applies.
 - **Links:** `[[Note title]]` or `[[Note title|label]]`. Click in the editor or the preview to jump. An orange link points to a note that does not exist yet and creates it on click. The top-left arrow goes back. Matching ignores case and accents.
 - **History:** the toolbar clock button opens a side panel with the note's changes. Saves within 5 minutes fold into one version, at most 60 versions are kept. Restoring asks for confirmation and keeps the replaced state as its own version. Recording can be turned off in Settings › General.
-- **Trash:** deleting a note (context menu, ⌫, or dragging it onto Trash) moves it to the trash with its attachments and history. A trashed note is read-only; restore it or delete it permanently from the context menu or the banner. "Empty trash…" deletes everything in it. Settings › General sets automatic emptying (7, 30 or 90 days, or never; default 30). The trash state syncs with the note, so other devices see it too. `qn` ignores trashed notes.
+- **Trash:** deleting a note (context menu, ⌫, or dragging it onto Trash) moves it to the trash with its attachments and history. Deleting a folder moves the folder, its subfolders and all their notes to the trash; restoring a note brings its folders back. A trashed note is read-only; restore it or delete it permanently from the context menu or the banner. "Empty trash…" deletes everything in it. Settings › General sets automatic emptying (7, 30 or 90 days, or never; default 30). The trash state syncs with the note, so other devices see it too. `qn` ignores trashed notes.
 - **Tags:** right-click a tag and choose delete to remove it from all notes.
 - **Automatic backup:** Settings › Backup. It writes timestamped `QuantumNotes-YYYYMMDD-HHMMSS.qnbackup` files (every 15 minutes, hourly, every 6 hours or daily), only when something changed, and also on lock. Older automatic backups beyond the chosen count are removed, other files are never touched. It runs only while the vault is unlocked.
 - **Images:** paste a screenshot or copied image with ⌘V, drop an image file into the editor, or use the photo button. The image is stored as an encrypted attachment and the text gets `![name](attachment:<id>)`, which the preview renders. Images are decoded in memory and never written to disk in plaintext. `qn export` rewrites these references to the exported files.

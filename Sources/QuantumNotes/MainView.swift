@@ -188,6 +188,7 @@ private struct FolderRow: View {
     @Binding var prompt: NamePrompt?
     @LocalState private var hovering = false
     @LocalState private var dropTargeted = false
+    @LocalState private var confirmingDelete = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -246,7 +247,17 @@ private struct FolderRow: View {
                 }
             }
             Divider()
-            Button("Törlés", role: .destructive) { app.deleteFolder(row.folder.id) }
+            Button("Áthelyezés a kukába…", role: .destructive) { confirmingDelete = true }
+        }
+        .confirmationDialog(
+            L10n.tr("Áthelyezed a kukába a(z) „%@” mappát?", row.folder.name), isPresented: $confirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Áthelyezés a kukába", role: .destructive) { app.deleteFolder(row.folder.id) }
+            Button("Mégse", role: .cancel) {}
+        } message: {
+            Text(L10n.tr("%lld jegyzet és %lld almappa kerül a kukába. Egy jegyzet visszaállításakor a mappái is visszaállnak.",
+                         noteCount, max(app.folderSubtree(row.folder.id).count - 1, 0)))
         }
     }
 }
@@ -292,6 +303,7 @@ private struct NoteRowView: View {
             HStack(spacing: 6) {
                 if let deletedAt = note.deletedAt {
                     Label(L10n.tr("Törölve: %@", deletedAt.formatted(.dateTime.year().month().day().hour().minute())), systemImage: "trash")
+                    if let folder = app.folderName(of: note) { Label(folder, systemImage: "folder") }
                 } else {
                     Text(note.modifiedAt, format: .dateTime.year().month().day().hour().minute())
                 }

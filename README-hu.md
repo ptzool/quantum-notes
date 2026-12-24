@@ -76,7 +76,7 @@ A részletes, számozott feladatlista a [`.kiro/specs/quantum-notes/tasks.md`](.
 | **0.4 Keményítés** | Argon2id a PBKDF2 helyett (verziózott, jelszócserekor átállítás), helyi késleltetés rossz jelszó után, FileVault ellenőrzés, szigorúbb backup-eredetellenőrzés | következő |
 | **0.5 Adatkezelés** | Szemétkosár visszaállítással (kész), összefésülés vagy ütközési másolat két eszköz egyidejű szerkesztésekor, import Obsidian mappából, melléklet előnézet memóriából | tervezett |
 | **0.6 Hardver és terjesztés** | Fejlesztői aláírás, App Sandbox, hardened runtime, Secure Enclave (KEM kulcs, kliens kulcs lezárása), notarizálás | tervezett, Apple Developer tanúsítvány kell |
-| **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), CI és kiadások DMG telepítővel (kész), licenc kiválasztása, közreműködési útmutató | folyamatban |
+| **0.65 Nyílt forrás** | Lokalizáció (magyar, angol, német: kész), CI és kiadások DMG telepítővel, GPL-3.0 licenc (kész), közreműködési útmutató | folyamatban |
 | **0.7 Minőség** | `AppState` szétválasztása tesztelhető rétegre, `qn` integrációs tesztek, Keychain/Touch ID tesztek aláírt buildben, fuzz tesztek a fájlformátum-olvasókra, nagyobb padding-blokkok | tervezett |
 | **1.0** | Külső biztonsági audit, iOS alkalmazás a Core könyvtárra építve (Secure Enclave, ugyanaz a párosítási folyamat) | cél |
 
@@ -211,4 +211,4 @@ A széf mappa fájljai egyenként titkosítottak és UUID-nevűek, ezért iCloud
 
 - Hibák és ötletek: GitHub issue. A kódstílusról és a tesztekről a pull request leírásában kérünk rövid összefoglalót, a Core változásaihoz teszttel.
 - Biztonsági hibát **ne** nyilvános issue-ban jelents, hanem a [SECURITY.md](SECURITY.md) szerint.
-- Licenc: még nincs kiválasztva, amíg ez nem történik meg, a kód nem használható fel szabadon.
+- Licenc: [GNU General Public License v3.0](LICENSE). A hozzájárulásokat ugyanezen licenc alatt fogadjuk el.

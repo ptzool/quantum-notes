@@ -78,7 +78,7 @@ The detailed numbered task list is in [`.kiro/specs/quantum-notes/tasks.md`](.ki
 | **0.4 Hardening** | Argon2id instead of PBKDF2 (versioned, migrated on password change), local delay after wrong passwords, FileVault check, stricter backup origin check | next |
 | **0.5 Data handling** | Trash with restore (done), merge or conflict copies when two devices edit at once, import from Obsidian folders, in-memory attachment preview | planned |
 | **0.6 Hardware and distribution** | Developer signing, App Sandbox, hardened runtime, Secure Enclave (KEM key, client key wrapping), notarization | planned, needs an Apple Developer certificate |
-| **0.65 Open source** | Localization (English, German, Hungarian: done), CI and releases with DMG installer (done), choose a license, contributing guide | in progress |
+| **0.65 Open source** | Localization (English, German, Hungarian: done), CI and releases with DMG installer, GPL-3.0 license (done), contributing guide | in progress |
 | **0.7 Quality** | Testable `AppState` layer, `qn` integration tests, Keychain/Touch ID tests in a signed build, fuzzing of file readers, larger padding blocks | planned |
 | **1.0** | Independent security audit, iOS app built on the Core library (Secure Enclave, same pairing flow) | goal |
 
@@ -213,4 +213,4 @@ The vault folder's files are individually encrypted and UUID-named, so they can 
 
 - Bugs and ideas: open a GitHub issue. For pull requests, please describe the change briefly and add tests for Core changes (`swift test`).
 - Please do **not** report vulnerabilities in a public issue. Follow [SECURITY.md](SECURITY.md).
-- License: not chosen yet. Until one is added, the code is not free to reuse.
+- License: [GNU General Public License v3.0](LICENSE). Contributions are accepted under the same license.

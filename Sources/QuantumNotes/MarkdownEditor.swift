@@ -184,10 +184,20 @@ struct MarkdownEditor: NSViewRepresentable {
 
         init(_ parent: MarkdownEditor) { self.parent = parent }
 
+        /// Characters changed since the last highlight; lets typing restyle only the lines it touched.
+        private var pendingEdit: NSRange?
+        private var lastCodeRanges: [NSRange] = []
+
+        func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
+            let edit = NSRange(location: range.location, length: (replacementString as NSString?)?.length ?? 0)
+            pendingEdit = pendingEdit.map { NSUnionRange($0, edit) } ?? edit
+            return true
+        }
+
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
             parent.text = textView.string
-            if !textView.hasMarkedText() { rehighlight(textView) }
+            if !textView.hasMarkedText() { rehighlight(textView, edited: pendingEdit) }
         }
 
         func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
@@ -199,10 +209,13 @@ struct MarkdownEditor: NSViewRepresentable {
             return true
         }
 
-        func rehighlight(_ textView: NSTextView) {
+        /// Restyles the whole text, or only the lines around `edited` when fenced code did not change.
+        func rehighlight(_ textView: NSTextView, edited: NSRange? = nil) {
             lastKeys = parent.knownKeys
+            pendingEdit = nil
             guard let storage = textView.textStorage else { return }
-            MarkdownStyle.apply(to: storage, knownKeys: parent.knownKeys)
+            lastCodeRanges = MarkdownStyle.apply(
+                to: storage, knownKeys: parent.knownKeys, edited: edited, previousCodeRanges: lastCodeRanges)
             textView.typingAttributes = MarkdownStyle.baseAttributes
         }
     }
@@ -236,13 +249,22 @@ enum MarkdownStyle {
     private static let italic = regex(#"(?<![*\w])\*(?=\S)[^*\n]*?\S\*(?![*\w])"#)
     private static let inlineCode = regex(#"`[^`\n]+`"#)
 
-    static func apply(to storage: NSTextStorage, knownKeys: Set<String>) {
+    /// Applies the styles and returns the fenced code ranges. With `edited`, only the lines around the
+    /// edit are restyled, unless the fenced code blocks changed (then everything is).
+    @discardableResult
+    static func apply(
+        to storage: NSTextStorage, knownKeys: Set<String>, edited: NSRange? = nil, previousCodeRanges: [NSRange] = []
+    ) -> [NSRange] {
         let text = storage.string
-        let whole = NSRange(location: 0, length: storage.length)
+        let nsText = text as NSString
+        let codeRanges = fencedCodeRanges(in: text)
+        var whole = NSRange(location: 0, length: storage.length)
+        if let edited, codeRanges == previousCodeRanges, NSMaxRange(edited) <= nsText.length {
+            whole = nsText.lineRange(for: edited)
+        }
         storage.beginEditing()
         storage.setAttributes(baseAttributes, range: whole)
-        let codeRanges = fencedCodeRanges(in: text)
-        for range in codeRanges {
+        for range in codeRanges.map({ NSIntersectionRange($0, whole) }) where range.length > 0 {
             storage.addAttributes([
                 .font: NSFont.monospacedSystemFont(ofSize: bodySize - 1, weight: .regular),
                 .backgroundColor: NSColor.quaternaryLabelColor.withAlphaComponent(0.25),
@@ -274,14 +296,15 @@ enum MarkdownStyle {
                 .backgroundColor: NSColor.quaternaryLabelColor.withAlphaComponent(0.25),
             ], range: match.range)
         }
-        styleLinks(in: storage, text: text, knownKeys: knownKeys, outsideCode: outsideCode)
-        for image in InlineImages.parse(text) where outsideCode(image.range) {
+        styleLinks(in: storage, text: text, knownKeys: knownKeys, region: whole, outsideCode: outsideCode)
+        for image in InlineImages.parse(text) where outsideCode(image.range) && NSIntersectionRange(image.range, whole).length > 0 {
             storage.addAttributes([
                 .foregroundColor: NSColor.secondaryLabelColor,
                 .font: NSFont.monospacedSystemFont(ofSize: bodySize - 3, weight: .regular),
             ], range: image.range)
         }
         storage.endEditing()
+        return codeRanges
     }
 
     private static func styleInline(
@@ -295,9 +318,9 @@ enum MarkdownStyle {
     }
 
     private static func styleLinks(
-        in storage: NSTextStorage, text: String, knownKeys: Set<String>, outsideCode: (NSRange) -> Bool
+        in storage: NSTextStorage, text: String, knownKeys: Set<String>, region: NSRange, outsideCode: (NSRange) -> Bool
     ) {
-        for link in NoteLinks.parse(text) where outsideCode(link.range) {
+        for link in NoteLinks.parse(text) where outsideCode(link.range) && NSIntersectionRange(link.range, region).length > 0 {
             var components = URLComponents()
             components.scheme = linkScheme
             components.host = "open"

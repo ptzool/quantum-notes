@@ -217,6 +217,7 @@ final class AppState: ObservableObject {
         folders = [:]
         index = SearchIndex()
         linkIndex = NoteLinkIndex()
+        perNoteCache = PerNoteCache()
         derived.clear()
         visibleCache = nil
         deltaCache.clear()
@@ -769,6 +770,7 @@ final class AppState: ObservableObject {
         notes[id] = nil
         index.remove(id)
         linkIndex.remove(id)
+        perNoteCache.forget(id)
     }
 
     /// Moves the note to the trash. It can be restored until it is deleted permanently or expires.
@@ -1099,11 +1101,17 @@ final class AppState: ObservableObject {
     /// Line to scroll to once the editor of that note is on screen.
     @Published var pendingReveal: (noteID: UUID, line: Int)?
 
+    /// Tasks and previews are parsed again only for the note that changed, not for every note on each keystroke.
+    private var perNoteCache = PerNoteCache()
+
     private var allTasks: [NoteTask] {
         derived.value("tasks", version: contentVersion) {
-            NoteTasks.tasks(in: NoteSort.sorted(liveNotes, by: .modified, ascending: false), includeDone: true)
+            NoteSort.sorted(liveNotes, by: .modified, ascending: false).flatMap { perNoteCache.tasks(of: $0) }
         }
     }
+
+    /// Short text shown under the title in the note list.
+    func preview(of note: Note) -> String { perNoteCache.preview(of: note) }
 
     var openTaskCount: Int {
         derived.value("openTasks", version: contentVersion) { allTasks.count(where: { !$0.isDone }) }
@@ -1443,6 +1451,31 @@ final class AppState: ObservableObject {
 /// Values derived from notes and folders, recomputed only after they change.
 /// Memory only, like the notes themselves; cleared on lock.
 @MainActor
+/// Results that depend only on one note's body, kept until the body changes.
+struct PerNoteCache {
+    private var tasks: [UUID: (body: String, value: [NoteTask])] = [:]
+    private var previews: [UUID: (body: String, value: String)] = [:]
+
+    mutating func tasks(of note: Note) -> [NoteTask] {
+        if let hit = tasks[note.id], hit.body == note.body { return hit.value }
+        let value = NoteTasks.tasks(in: note)
+        tasks[note.id] = (note.body, value)
+        return value
+    }
+
+    mutating func preview(of note: Note) -> String {
+        if let hit = previews[note.id], hit.body == note.body { return hit.value }
+        let value = NotePreview.summary(of: note.body)
+        previews[note.id] = (note.body, value)
+        return value
+    }
+
+    mutating func forget(_ id: UUID) {
+        tasks[id] = nil
+        previews[id] = nil
+    }
+}
+
 final class DerivedCache {
     private var version = -1
     private var values: [String: Any] = [:]

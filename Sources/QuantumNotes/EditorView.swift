@@ -224,7 +224,7 @@ struct NoteEditorView: View {
             if showPreview || note.isTrashed {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        MarkdownPreview(text: Linkify.markdown(note.body, isKnown: app.isKnownLinkTarget, titleOf: app.titleOfLinkedNote), image: { app.inlineImage($0, in: noteID) })
+                        MarkdownPreview(text: Linkify.markdown(app.editorBody(of: noteID), isKnown: app.isKnownLinkTarget, titleOf: app.titleOfLinkedNote), image: { app.inlineImage($0, in: noteID) })
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 28).padding(.top, 12)
                         Divider().padding(.horizontal, 28).padding(.top, 8)
@@ -239,7 +239,8 @@ struct NoteEditorView: View {
                 })
             } else {
                 MarkdownEditor(
-                    text: binding(\.body), controller: controller,
+                    text: Binding(get: { app.editorBody(of: noteID) }, set: { app.editBody(noteID, $0) }),
+                    controller: controller,
                     knownKeys: app.linkKeys,
                     onOpenLink: { app.openLink($0) },
                     onImages: { app.addInlineImages($0, to: noteID) },

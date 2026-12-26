@@ -701,8 +701,48 @@ final class AppState: ObservableObject {
         }
     }
 
+    // MARK: - Typing
+
+    /// Text typed into the editor that is not yet in `notes`. Kept outside `@Published` state, so a
+    /// keystroke does not re-render the sidebar, the note list and every other view observing the app.
+    private var draft: (id: UUID, body: String)?
+    private var draftCommit: Task<Void, Never>?
+
+    /// The body as the editor should show it: the draft if there is one.
+    func editorBody(of id: UUID) -> String {
+        if let draft, draft.id == id { return draft.body }
+        return notes[id]?.body ?? ""
+    }
+
+    /// Called by the editor on every keystroke; the rest of the app sees the text after a short pause.
+    func editBody(_ id: UUID, _ body: String) {
+        if let draft, draft.id != id { commitDraft() }
+        draft = (id, body)
+        draftCommit?.cancel()
+        draftCommit = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            self?.commitDraft()
+        }
+    }
+
+    func commitDraft() {
+        draftCommit?.cancel()
+        draftCommit = nil
+        guard let pending = draft else { return }
+        draft = nil
+        if notes[pending.id]?.body != pending.body { updateNote(pending.id) { $0.body = pending.body } }
+    }
+
     func updateNote(_ id: UUID, _ mutate: (inout Note) -> Void) {
         guard var note = notes[id] else { return }
+        // Any other change to the note starts from what is in the editor, so no keystroke is lost.
+        if let pending = draft, pending.id == id {
+            draftCommit?.cancel()
+            draftCommit = nil
+            draft = nil
+            note.body = pending.body
+        }
         mutate(&note)
         note.modifiedAt = Date()
         store(note)
@@ -798,6 +838,10 @@ final class AppState: ObservableObject {
 
     /// Deletes the note and its attachments for good.
     func deleteNotePermanently(_ id: UUID) {
+        if draft?.id == id {
+            draftCommit?.cancel()
+            draft = nil
+        }
         pendingSaves[id]?.cancel()
         pendingSaves[id] = nil
         do {
@@ -831,6 +875,7 @@ final class AppState: ObservableObject {
     }
 
     private func flushPendingSave(_ id: UUID) {
+        if draft?.id == id { commitDraft() }
         guard pendingSaves[id] != nil else { return }
         pendingSaves[id]?.cancel()
         persist(id)
@@ -884,6 +929,7 @@ final class AppState: ObservableObject {
     /// Replaces the note's content with an earlier revision. The current state stays in the history.
     func restoreRevision(_ revision: NoteRevision, in id: UUID) {
         guard let vault else { return }
+        if draft?.id == id { commitDraft() }
         pendingSaves[id]?.cancel()
         persist(id)
         do {
@@ -952,6 +998,7 @@ final class AppState: ObservableObject {
     }
 
     private func flushPendingSaves() {
+        commitDraft()
         for id in Array(pendingSaves.keys) {
             pendingSaves[id]?.cancel()
             persist(id)

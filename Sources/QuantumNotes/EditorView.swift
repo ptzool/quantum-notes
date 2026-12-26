@@ -378,6 +378,8 @@ struct MarkdownPreview: View {
                     inline(content).lineSpacing(4)
                 case .image(let alt, let id):
                     InlineImageView(alt: alt, image: image(id))
+                case .table(let table):
+                    tableView(table)
                 }
             }
         }
@@ -387,13 +389,20 @@ struct MarkdownPreview: View {
     private enum Block {
         case heading(Int, String), bullet(String), numbered(String, String), quote(String), code(String), paragraph(String), rule
         case image(alt: String, id: UUID)
+        case table(MarkdownTable)
     }
 
     private var blocks: [Block] {
         var result: [Block] = []
         var code: [String]?
-        for line in text.components(separatedBy: "\n") {
-            if line.hasPrefix("```") {
+        let lines = text.components(separatedBy: "\n")
+        var skip = 0
+        for (index, line) in lines.enumerated() {
+            if skip > 0 { skip -= 1; continue }
+            if code == nil, let parsed = MarkdownTable.parse(lines, from: index) {
+                result.append(.table(parsed.table))
+                skip = parsed.lineCount - 1
+            } else if line.hasPrefix("```") {
                 if let lines = code { result.append(.code(lines.joined(separator: "\n"))); code = nil } else { code = [] }
             } else if code != nil {
                 code?.append(line)
@@ -419,6 +428,39 @@ struct MarkdownPreview: View {
         }
         if let lines = code { result.append(.code(lines.joined(separator: "\n"))) }
         return result
+    }
+
+    private func tableView(_ table: MarkdownTable) -> some View {
+        func alignment(_ column: Int) -> Alignment {
+            switch table.alignments[column] {
+            case .leading: .leading
+            case .center: .center
+            case .trailing: .trailing
+            }
+        }
+        return ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
+                    ForEach(Array(table.header.enumerated()), id: \.offset) { column, cell in
+                        inline(cell).bold().padding(6)
+                            .gridColumnAlignment(alignment(column).horizontal)
+                            .frame(maxWidth: .infinity, alignment: alignment(column))
+                    }
+                }
+                .background(.quaternary.opacity(0.6))
+                ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
+                    Divider()
+                    GridRow {
+                        ForEach(Array(row.enumerated()), id: \.offset) { column, cell in
+                            inline(cell).padding(6)
+                                .frame(maxWidth: .infinity, alignment: alignment(column))
+                        }
+                    }
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
+            .clipShape(.rect(cornerRadius: 6))
+        }
     }
 
     private func headingLevel(_ line: String) -> Int? {

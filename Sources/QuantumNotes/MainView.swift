@@ -25,7 +25,9 @@ struct MainView: View {
             SidebarView(prompt: $prompt)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220)
         } content: {
-            NoteListView()
+            Group {
+                if app.selection == .tasks { TaskListView() } else { NoteListView() }
+            }
                 .navigationSplitViewColumnWidth(min: 260, ideal: 300)
         } detail: {
             if let id = app.selectedNoteID, app.notes[id] != nil {
@@ -42,8 +44,18 @@ struct MainView: View {
                     .help("Vissza az előző jegyzethez")
             }
             ToolbarItem {
-                Button { app.createNote() } label: { Label("Új jegyzet", systemImage: "square.and.pencil") }
-                    .help("Új jegyzet (⌘N)")
+                Menu {
+                    ForEach(app.templates) { template in
+                        Button(template.name) { app.createNote(from: template) }
+                    }
+                    Divider()
+                    Button("Mai napi jegyzet") { app.openDailyNote() }
+                } label: {
+                    Label("Új jegyzet", systemImage: "square.and.pencil")
+                } primaryAction: {
+                    app.createNote()
+                }
+                .help("Új jegyzet (⌘N) – a nyíl a sablonokat és a napi jegyzetet mutatja")
             }
             ToolbarItem {
                 Menu {
@@ -76,11 +88,16 @@ struct MainView: View {
                 .help(selectedFolderID == nil ? L10n.tr("Új mappa") : L10n.tr("Új almappa a kijelölt mappában"))
             }
             ToolbarItem {
+                Button { app.showGraph = true } label: { Label("Kapcsolati gráf", systemImage: "point.3.connected.trianglepath.dotted") }
+                    .help("Kapcsolati gráf (⇧⌘G)")
+            }
+            ToolbarItem {
                 Toggle(isOn: $app.showHistory) { Label("Előzmények", systemImage: "clock.arrow.circlepath") }
                     .help("A jegyzet előzményeinek megjelenítése oldalt")
             }
             ToolbarItem { Button { app.lock() } label: { Label("Zárolás", systemImage: "lock") } }
         }
+        .sheet(isPresented: $app.showGraph) { GraphView() }
         .sheet(item: $prompt) { prompt in
             if case .style(let id) = prompt {
                 FolderStyleSheet(folderID: id)
@@ -137,6 +154,9 @@ private struct SidebarView: View {
                 Label("Összes", systemImage: "tray.full")
                     .badge(app.liveNotes.count)
                     .tag(SidebarSelection.all)
+                Label("Teendők", systemImage: "checklist")
+                    .badge(app.openTaskCount)
+                    .tag(SidebarSelection.tasks)
                 Label("Mappa nélkül", systemImage: "tray")
                     .badge(app.unfiledNoteCount)
                     .tag(SidebarSelection.unfiled)
@@ -330,6 +350,7 @@ private struct NoteRowView: View {
                 Divider()
                 Button("Végleges törlés…", role: .destructive) { requestDelete() }
             } else {
+                Button("Mentés sablonként") { app.saveAsTemplate(note.id) }
                 Menu("Áthelyezés") {
                     Button("Mappa nélkül") { app.moveNote(note.id, to: nil) }
                     ForEach(app.folderRows, id: \.folder.id) { row in
@@ -523,7 +544,7 @@ private struct FolderStyleSheet: View {
 }
 
 /// Maps a stored palette name to a color; unknown or missing names use the accent color.
-private func folderColor(_ name: String?) -> Color {
+func folderColor(_ name: String?) -> Color {
     switch name {
     case "red": .red
     case "orange": .orange

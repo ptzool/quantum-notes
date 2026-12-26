@@ -88,11 +88,16 @@ public struct Folder: Codable, Hashable, Identifiable, Sendable {
     public var color: String?
     /// Set while the folder is in the trash together with its notes.
     public var deletedAt: Date?
+    /// Marks a folder with a special purpose (`templatesRole`, `dailyRole`) so it survives renaming.
+    public var role: String?
+
+    public static let templatesRole = "templates"
+    public static let dailyRole = "daily"
 
     public var isTrashed: Bool { deletedAt != nil }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, parentID, modifiedAt, icon, level, color, deletedAt
+        case id, name, parentID, modifiedAt, icon, level, color, deletedAt, role
     }
 
     public init(from decoder: Decoder) throws {
@@ -105,12 +110,14 @@ public struct Folder: Codable, Hashable, Identifiable, Sendable {
         level = min(max(try c.decodeIfPresent(Int.self, forKey: .level) ?? 0, 0), Self.maxLevel)
         color = try c.decodeIfPresent(String.self, forKey: .color)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
+        role = try c.decodeIfPresent(String.self, forKey: .role)
     }
 
     public init(
         id: UUID = UUID(), name: String, parentID: UUID? = nil, modifiedAt: Date = Date(),
-        icon: String? = nil, level: Int = 0, color: String? = nil
+        icon: String? = nil, level: Int = 0, color: String? = nil, role: String? = nil
     ) {
+        self.role = role
         self.id = id
         self.name = name
         self.parentID = parentID

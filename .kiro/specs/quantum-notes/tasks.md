@@ -24,7 +24,7 @@
   - [x] 8.3 Beállítások: auto-zárolás, Touch ID, jelszócsere, eszközjóváhagyás, backup
   - [x] 8.4 Automatikus zárolás (inaktivitás, alvó mód, képernyőzár)
 - [x] 9. Parancssori eszköz `qn` (11)
-- [x] 10. Core tesztcsomag és README (jelenleg 137 teszt)
+- [x] 10. Core tesztcsomag és README (jelenleg 161 teszt)
 
 ## Tervezett: biztonság
 
@@ -71,6 +71,7 @@
 - [x] 18a. Képek a jegyzet szövegében (beillesztés, húzás, beszúrás; előnézet memóriából, `qn export` átírja a hivatkozást)
 - [ ] 18b. Egyéb mellékletek (PDF) előnézete memóriából
 - [x] 19. Jegyzetek közti hivatkozások (`[[cím]]`, `[[cím|szöveg]]`), visszahivatkozások, kattintásra ugrás, hiányzó cél létrehozása
+- [x] 19b. Teendők összesítő nézete (`NoteTasks`), sablonok és napi jegyzet (`TemplateEngine`, `Folder.role`), kapcsolati gráf (`LinkGraph`, `GraphLayout`), jegyzet-azonosítós hivatkozások átnevezés-követéssel
 - [ ] 20. Összefésülés ütközéskor (verziótörténet vagy ütközési másolat)
 - [x] 21a. Jegyzetek verziótörténete (oldalsó panel, diff, visszaállítás)
 - [x] 21b. Szemétkosár visszaállítással, végleges törléssel, ürítéssel és automatikus lejárattal; mappa törlésekor a teljes almappa-szerkezet és a jegyzetek a kukába kerülnek, visszaállításkor a mappák is visszajönnek

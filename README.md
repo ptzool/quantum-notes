@@ -46,7 +46,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 137 tests.
+A working first version for daily use (0.x). The Core layer is covered by 161 tests.
 
 ### Writing
 
@@ -54,6 +54,10 @@ A working first version for daily use (0.x). The Core layer is covered by 137 te
 - Folders and **subfolders** of any depth, collapsible, movable by drag and drop or from a menu
 - Per-folder **icon** (56 SF Symbols), **color** (12) and **level** (0 to 5, higher levels are listed first)
 - Tags, filtering by tag, deleting a tag from all notes
+- **Tasks view:** every open `- [ ]` item of all notes in one list, click to jump to the line, tick to complete
+- **Templates and daily note:** built-in and own templates (notes in the "Templates" folder, `{{date}} {{time}} {{datetime}} {{weekday}} {{title}}`), a daily note per day (⇧⌘D)
+- **Link graph** of the `[[links]]` (⇧⌘G): pan, zoom, local view around the selected note
+- **Rename-proof links:** the link picker inserts `[[id:<12 hex>|Label]]`; renaming a note updates the labels, and `[[Old title]]` links follow it
 - **Note links** as `[[Note title]]` and `[[Note title|label]]`: click to jump, create the target if missing, backlinks, a back button
 - **History**: a side panel with every change (when, how many lines, line-by-line diff), restore behind a confirmation, "copy to a new note"
 - **Trash**: deleted notes can be restored; emptied by hand or automatically after 7, 30 or 90 days
@@ -105,7 +109,7 @@ Not planned: a sync server, cloud accounts, or real quantum key distribution (QK
 
 - **Folders:** the `+` in the sidebar or the toolbar folder button creates a folder, or a subfolder if a folder is selected. Move folders and notes by drag and drop or the context menu, collapse with the chevron. "Icon and level…" in the context menu sets icon, color and level.
 - **Sorting:** the toolbar menu with the up-down arrows picks the key and direction. For manual order, drag a note to another position in the list, which switches the list to "Manual". While searching, the match order applies.
-- **Links:** `[[Note title]]` or `[[Note title|label]]`. Click in the editor or the preview to jump. An orange link points to a note that does not exist yet and creates it on click. The top-left arrow goes back. Matching ignores case and accents.
+- **Links:** `[[Note title]]` or `[[Note title|label]]`. Click in the editor or the preview to jump. An orange link points to a note that does not exist yet and creates it on click. The top-left arrow goes back. Matching ignores case and accents. `[[id:…|label]]` links point at a note by id and keep working after a rename; an id link to a deleted note never creates a new one.
 - **History:** the toolbar clock button opens a side panel with the note's changes. Saves within 5 minutes fold into one version, at most 60 versions are kept. Restoring asks for confirmation and keeps the replaced state as its own version. Recording can be turned off in Settings › General.
 - **Trash:** deleting a note (context menu, ⌫, or dragging it onto Trash) moves it to the trash with its attachments and history. Deleting a folder moves the folder, its subfolders and all their notes to the trash; restoring a note brings its folders back. A trashed note is read-only; restore it or delete it permanently from the context menu or the banner. "Empty trash…" deletes everything in it. Settings › General sets automatic emptying (7, 30 or 90 days, or never; default 30). The trash state syncs with the note, so other devices see it too. `qn` ignores trashed notes.
 - **Tags:** right-click a tag and choose delete to remove it from all notes.

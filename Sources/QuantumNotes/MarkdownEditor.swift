@@ -33,6 +33,23 @@ final class EditorController: ObservableObject {
         textView.window?.makeFirstResponder(textView)
     }
 
+    /// Selects the given zero-based line and scrolls it into view.
+    func reveal(line: Int) {
+        guard let textView else { return }
+        let text = textView.string as NSString
+        var location = 0
+        var current = 0
+        while current < line, location < text.length {
+            location = NSMaxRange(text.lineRange(for: NSRange(location: location, length: 0)))
+            current += 1
+        }
+        guard location <= text.length else { return }
+        let range = text.lineRange(for: NSRange(location: min(location, text.length), length: 0))
+        textView.setSelectedRange(range)
+        textView.scrollRangeToVisible(range)
+        textView.showFindIndicator(for: range)
+    }
+
     func insert(_ string: String) {
         guard let textView else { return }
         textView.insertText(string, replacementRange: textView.selectedRange())
@@ -105,7 +122,7 @@ struct MarkdownEditor: NSViewRepresentable {
     @Binding var text: String
     let controller: EditorController
     /// Titles that currently resolve to a note; changes re-run the highlighter.
-    let knownTitles: Set<String>
+    let knownKeys: Set<String>
     let onOpenLink: (String) -> Void
     var onImages: (([(data: Data, fileName: String)]) -> String)?
     var onFiles: (([URL]) -> String)?
@@ -155,7 +172,7 @@ struct MarkdownEditor: NSViewRepresentable {
             textView.string = text
             textView.setSelectedRange(NSRange(location: min(selection.location, (text as NSString).length), length: 0))
             context.coordinator.rehighlight(textView)
-        } else if context.coordinator.lastTitles != knownTitles {
+        } else if context.coordinator.lastKeys != knownKeys {
             context.coordinator.rehighlight(textView)
         }
     }
@@ -163,7 +180,7 @@ struct MarkdownEditor: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: MarkdownEditor
-        var lastTitles: Set<String> = []
+        var lastKeys: Set<String> = []
 
         init(_ parent: MarkdownEditor) { self.parent = parent }
 
@@ -183,9 +200,9 @@ struct MarkdownEditor: NSViewRepresentable {
         }
 
         func rehighlight(_ textView: NSTextView) {
-            lastTitles = parent.knownTitles
+            lastKeys = parent.knownKeys
             guard let storage = textView.textStorage else { return }
-            MarkdownStyle.apply(to: storage, knownTitles: parent.knownTitles)
+            MarkdownStyle.apply(to: storage, knownKeys: parent.knownKeys)
             textView.typingAttributes = MarkdownStyle.baseAttributes
         }
     }
@@ -219,7 +236,7 @@ enum MarkdownStyle {
     private static let italic = regex(#"(?<![*\w])\*(?=\S)[^*\n]*?\S\*(?![*\w])"#)
     private static let inlineCode = regex(#"`[^`\n]+`"#)
 
-    static func apply(to storage: NSTextStorage, knownTitles: Set<String>) {
+    static func apply(to storage: NSTextStorage, knownKeys: Set<String>) {
         let text = storage.string
         let whole = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
@@ -257,7 +274,7 @@ enum MarkdownStyle {
                 .backgroundColor: NSColor.quaternaryLabelColor.withAlphaComponent(0.25),
             ], range: match.range)
         }
-        styleLinks(in: storage, text: text, knownTitles: knownTitles, outsideCode: outsideCode)
+        styleLinks(in: storage, text: text, knownKeys: knownKeys, outsideCode: outsideCode)
         for image in InlineImages.parse(text) where outsideCode(image.range) {
             storage.addAttributes([
                 .foregroundColor: NSColor.secondaryLabelColor,
@@ -278,20 +295,25 @@ enum MarkdownStyle {
     }
 
     private static func styleLinks(
-        in storage: NSTextStorage, text: String, knownTitles: Set<String>, outsideCode: (NSRange) -> Bool
+        in storage: NSTextStorage, text: String, knownKeys: Set<String>, outsideCode: (NSRange) -> Bool
     ) {
         for link in NoteLinks.parse(text) where outsideCode(link.range) {
             var components = URLComponents()
             components.scheme = linkScheme
             components.host = "open"
             components.queryItems = [URLQueryItem(name: "target", value: link.target)]
-            let known = knownTitles.contains(titleKey(link.target))
+            let known = knownKeys.contains(link.isIDLink ? link.target : titleKey(link.target))
             storage.addAttributes([
                 .foregroundColor: known ? NSColor.controlAccentColor : NSColor.systemOrange,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
                 .link: components.url as Any,
                 .cursor: NSCursor.pointingHand,
             ], range: link.range)
+            if link.idPrefixLength > 0 {
+                // The `id:…|` part stays editable but fades into the background.
+                let prefix = NSRange(location: link.range.location + 2, length: link.idPrefixLength)
+                storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: prefix)
+            }
         }
     }
 

@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 enum SidebarSelection: Hashable {
     case all
     case unfiled
+    case tasks
     case trash
     case folder(UUID)
     case tag(String)
@@ -96,6 +97,7 @@ final class AppState: ObservableObject {
         didSet { UserDefaults.standard.set(trashRetentionDays, forKey: Keys.trashRetentionDays) }
     }
 
+    @Published var showGraph = false
     @Published var showHistory: Bool {
         didSet { UserDefaults.standard.set(showHistory, forKey: Keys.showHistory) }
     }
@@ -677,12 +679,16 @@ final class AppState: ObservableObject {
     // MARK: - Notes
 
     @discardableResult
-    func createNote(title: String = "", folderID: UUID? = nil) -> UUID? {
+    func createNote(title: String = "", folderID: UUID? = nil, template: NoteTemplate? = nil) -> UUID? {
         guard let vault else { return nil }
         var note = Note(title: title, folderID: folderID)
-        if selection == .trash { selection = .all }
+        if selection == .trash || selection == .tasks { selection = .all }
         if folderID == nil, case .folder(let id) = selection { note.folderID = id }
         if case .tag(let tag) = selection { note.tags = [tag] }
+        if let template {
+            note.body = TemplateEngine.expand(template.body, title: title)
+            for tag in template.tags where !note.tags.contains(tag) { note.tags.append(tag) }
+        }
         do {
             try vault.save(note)
             store(note)
@@ -745,7 +751,10 @@ final class AppState: ObservableObject {
     }
 
     /// Title keys of live notes, for colouring `[[links]]` that resolve.
-    var linkTitleKeys: Set<String> { linkIndex.titleKeys }
+    var linkKeys: Set<String> { linkIndex.knownKeys }
+
+    /// Current title of the note an id link points at.
+    func titleOfLinkedNote(_ target: String) -> String? { linkIndex.resolve(target).flatMap { notes[$0]?.title } }
 
     func isKnownLinkTarget(_ target: String) -> Bool { linkIndex.resolve(target) != nil }
 
@@ -854,6 +863,11 @@ final class AppState: ObservableObject {
             openNote(note.id)
             return
         }
+        // An id link never creates a note: the target was deleted or has not arrived by sync yet.
+        guard !target.hasPrefix("id:") else {
+            infoMessage = L10n.tr("A hivatkozott jegyzet nem található (törölték vagy még nem szinkronizálódott).")
+            return
+        }
         let current = selectedNoteID
         let folder = current.flatMap { notes[$0]?.folderID }
         if let current { backStack.append(current) }
@@ -909,10 +923,29 @@ final class AppState: ObservableObject {
     private func persist(_ id: UUID) {
         pendingSaves[id] = nil
         guard let note = notes[id] else { return }
+        let oldTitle = vault?.notes[id]?.title
         do {
             if let saved = try vault?.save(note) { notes[id]?.revisions = saved.revisions }
         } catch {
             fail(error)
+            return
+        }
+        if let oldTitle, oldTitle != note.title { propagateRename(of: id, from: oldTitle, to: note.title) }
+    }
+
+    /// Keeps links working after a rename: id links get the new label, `[[Old title]]` links follow
+    /// the note unless another live note still has the old title.
+    private func propagateRename(of id: UUID, from oldTitle: String, to newTitle: String) {
+        let rewriteTitleLinks = linkIndex.resolve(oldTitle) == nil
+        var affected = linkIndex.backlinks(to: id)
+        if rewriteTitleLinks { affected.formUnion(linkIndex.linkers(ofTitle: oldTitle)) }
+        affected.remove(id)
+        for linkerID in affected {
+            guard let linker = notes[linkerID], !linker.isTrashed,
+                  let body = NoteLinks.rewriteAfterRename(
+                      in: linker.body, noteID: id, from: oldTitle, to: newTitle, rewriteTitleLinks: rewriteTitleLinks)
+            else { continue }
+            updateNote(linkerID) { $0.body = body }
         }
     }
 
@@ -998,6 +1031,102 @@ final class AppState: ObservableObject {
 
     var unfiledNoteCount: Int {
         derived.value("unfiled", version: contentVersion) { liveNotes.count(where: isUnfiled) }
+    }
+
+    // MARK: - Templates and daily note
+
+    private func roleFolder(_ role: String) -> Folder? {
+        folders.values.filter { $0.role == role && !$0.isTrashed }.min { $0.id.uuidString < $1.id.uuidString }
+    }
+
+    private func ensureRoleFolder(_ role: String, name: String, icon: String) -> UUID? {
+        if let existing = roleFolder(role) { return existing.id }
+        guard let vault else { return nil }
+        let folder = Folder(name: name, icon: icon, role: role)
+        do {
+            try vault.save(folder)
+            folders[folder.id] = folder
+            return folder.id
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    /// Built-in templates plus every live note in the templates folder.
+    var templates: [NoteTemplate] {
+        var result = NoteTemplate.builtIn
+        if let folder = roleFolder(Folder.templatesRole) {
+            let own = liveNotes.filter { $0.folderID == folder.id }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            result += own.map { NoteTemplate(id: $0.id.uuidString, name: $0.displayTitle, body: $0.body, tags: $0.tags) }
+        }
+        return result
+    }
+
+    func createNote(from template: NoteTemplate) {
+        createNote(template: template)
+    }
+
+    /// Copies the note into the templates folder (created on first use).
+    func saveAsTemplate(_ id: UUID) {
+        guard let source = notes[id], let folder = ensureRoleFolder(Folder.templatesRole, name: L10n.tr("Sablonok"), icon: "doc.on.doc"),
+              let copyID = createNote(title: source.title, folderID: folder) else { return }
+        updateNote(copyID) {
+            $0.body = source.body
+            $0.tags = source.tags
+        }
+        selectedNoteID = id
+        infoMessage = L10n.tr("Sablon elmentve a „%@” mappába.", folders[folder]?.name ?? "")
+    }
+
+    /// Opens today's note from the daily folder, creating it from the daily template on first use.
+    func openDailyNote(for date: Date = Date()) {
+        guard let folder = ensureRoleFolder(Folder.dailyRole, name: L10n.tr("Napi jegyzetek"), icon: "calendar") else { return }
+        let title = DailyNote.title(for: date)
+        if let existing = liveNotes.first(where: { $0.folderID == folder && $0.title == title }) {
+            openNote(existing.id)
+            return
+        }
+        let previous = selectedNoteID
+        guard let id = createNote(title: title, folderID: folder, template: NoteTemplate.daily) else { return }
+        if let previous { backStack.append(previous) }
+        selection = .folder(folder)
+        selectedNoteID = id
+    }
+
+    // MARK: - Tasks
+
+    /// Line to scroll to once the editor of that note is on screen.
+    @Published var pendingReveal: (noteID: UUID, line: Int)?
+
+    private var allTasks: [NoteTask] {
+        derived.value("tasks", version: contentVersion) {
+            NoteTasks.tasks(in: NoteSort.sorted(liveNotes, by: .modified, ascending: false), includeDone: true)
+        }
+    }
+
+    var openTaskCount: Int {
+        derived.value("openTasks", version: contentVersion) { allTasks.count(where: { !$0.isDone }) }
+    }
+
+    func taskGroups(includeDone: Bool) -> [(note: Note, tasks: [NoteTask])] {
+        var order: [UUID] = []
+        var grouped: [UUID: [NoteTask]] = [:]
+        for task in allTasks where includeDone || !task.isDone {
+            if grouped[task.noteID] == nil { order.append(task.noteID) }
+            grouped[task.noteID, default: []].append(task)
+        }
+        return order.compactMap { id in notes[id].map { ($0, grouped[id] ?? []) } }
+    }
+
+    func setTask(_ task: NoteTask, done: Bool) {
+        guard let body = notes[task.noteID].flatMap({ NoteTasks.setDone(done, atLine: task.line, in: $0.body) }) else { return }
+        updateNote(task.noteID) { $0.body = body }
+    }
+
+    func openTask(_ task: NoteTask) {
+        openNote(task.noteID)
+        pendingReveal = (task.noteID, task.line)
     }
 
     func isLiveFolder(_ id: UUID) -> Bool { folders[id].map { !$0.isTrashed } ?? false }
@@ -1103,6 +1232,7 @@ final class AppState: ObservableObject {
         case .tag(let value): tag = value
         case .folder(let id): folderIDs = descendantIDs(of: id).union([id])
         case .unfiled: allowed = Set(liveNotes.filter(isUnfiled).map(\.id))
+        case .tasks: break
         case .trash: allowed = Set(notes.values.filter(\.isTrashed).map(\.id))
         }
         let found = index.search(query: searchText, tag: tag, folderIDs: folderIDs, allowedIDs: allowed).compactMap { notes[$0] }

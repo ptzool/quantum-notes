@@ -44,7 +44,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (137 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (161 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 
@@ -52,6 +52,10 @@ Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az a
 - Mappák és **almappák** tetszőleges mélységben, összecsukással, húzással és menüvel áthelyezéssel
 - Mappánként választható **ikon** (56 SF Symbol), **szín** (12) és **szint** (0–5, a magasabb szint előrébb kerül)
 - Címkék, címke szerinti szűrés, címke törlése az összes jegyzetről
+- **Teendők nézet:** az összes jegyzet nyitott `- [ ]` sora egy listában, kattintásra ugrás a sorra, pipálás a listából
+- **Sablonok és napi jegyzet:** beépített és saját sablonok (a „Sablonok” mappa jegyzetei, `{{date}} {{time}} {{datetime}} {{weekday}} {{title}}`), napi jegyzet (⇧⌘D)
+- **Kapcsolati gráf** a `[[hivatkozásokból]]` (⇧⌘G): mozgatás, nagyítás, a kijelölt jegyzet környéke
+- **Átnevezésálló hivatkozások:** a hivatkozásválasztó `[[id:<12 hex>|Szöveg]]` alakot szúr be; átnevezéskor a szöveg frissül, a `[[Régi cím]]` hivatkozások követik a jegyzetet
 - **Hivatkozások** `[[Jegyzet címe]]` és `[[Jegyzet címe|szöveg]]` alakban, kattintásra ugrás, hiányzó cél létrehozása, visszahivatkozások, vissza gomb
 - **Előzmények**: oldalsó panel a módosításokkal (mikor, hány sor, soronkénti diff), megerősítéssel védett visszaállítás, új jegyzetként mentés
 - **Kuka**: a törölt jegyzetek visszaállíthatók; kézzel vagy 7, 30, 90 nap után automatikusan ürül
@@ -103,7 +107,7 @@ Amit nem tervezünk: saját szinkronszerver, felhőfiók, valódi kvantumkulcs-s
 
 - **Mappák:** a `+` gomb az oldalsávban vagy az eszköztár mappa gombja új mappát hoz létre. Ha egy mappa ki van jelölve, almappát. A mappákat és jegyzeteket húzással vagy a helyi menüvel lehet áthelyezni, a chevron összecsukja az almappákat. A helyi menü „Ikon és szint…” pontja ikont, színt és szintet állít.
 - **Rendezés:** az eszköztár fel-le nyilas menüjében szempont és irány választható. Kézi sorrendhez húzd egy jegyzetet egy másik helyére a listában, ekkor a lista átáll a „Kézi” rendezésre. Keresés közben a találati sorrend érvényes.
-- **Hivatkozás:** `[[Jegyzet címe]]` vagy `[[Jegyzet címe|megjelenő szöveg]]`. A szerkesztőben és az előnézetben is kattintásra odaugrik, a narancssárga hivatkozás még nem létező jegyzetre mutat, kattintásra létrejön. A bal felső nyíl visszalép. A cím alapján keres, kis/nagybetű és ékezet nélkül.
+- **Hivatkozás:** `[[Jegyzet címe]]` vagy `[[Jegyzet címe|megjelenő szöveg]]`. A szerkesztőben és az előnézetben is kattintásra odaugrik, a narancssárga hivatkozás még nem létező jegyzetre mutat, kattintásra létrejön. A bal felső nyíl visszalép. A cím alapján keres, kis/nagybetű és ékezet nélkül. A `[[id:…|szöveg]]` hivatkozás azonosító alapján mutat a jegyzetre, átnevezés után is működik; törölt jegyzetre mutatva nem hoz létre újat.
 - **Előzmények:** az eszköztár óra gombja oldalsó panelt nyit a jegyzet módosításaival. Az 5 percen belüli mentések egy verzióba olvadnak, legfeljebb 60 verzió marad. A visszaállítás megerősítést kér, és a felülírt állapot külön verzióként megmarad. A rögzítés a Beállítások › Általánosban kapcsolható ki.
 - **Kuka:** a törlés (helyi menü, ⌫, vagy ráhúzás a Kukára) a mellékletekkel és előzményekkel együtt a kukába teszi a jegyzetet. Mappa törlésekor a mappa az almappáival és az összes jegyzetével együtt a kukába kerül, egy jegyzet visszaállításakor a mappái is visszaállnak. A kukában lévő jegyzet csak olvasható, a helyi menüből vagy a felső sávból visszaállítható vagy véglegesen törölhető. A „Kuka ürítése…” mindent töröl belőle. Az automatikus ürítés a Beállítások › Általános alatt állítható (7, 30, 90 nap vagy soha, alapból 30). A kuka-állapot a jegyzettel együtt szinkronizálódik, így a többi eszközön is látszik. A `qn` a kukában lévő jegyzeteket nem mutatja.
 - **Címkék:** a címkére jobb gombbal „Címke törlése…” az összes jegyzetről leveszi.

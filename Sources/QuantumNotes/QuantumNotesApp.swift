@@ -36,6 +36,12 @@ struct QuantumNotesApp: App {
                 Button("Új jegyzet") { app.createNote() }
                     .keyboardShortcut("n")
                     .disabled(app.phase != .unlocked)
+                Button("Mai napi jegyzet") { app.openDailyNote() }
+                    .keyboardShortcut("d", modifiers: [.command, .shift])
+                    .disabled(app.phase != .unlocked)
+                Button("Kapcsolati gráf") { app.showGraph = true }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .disabled(app.phase != .unlocked)
                 Button("Zárolás") { app.lock() }
                     .keyboardShortcut("l")
                     .disabled(app.phase != .unlocked)

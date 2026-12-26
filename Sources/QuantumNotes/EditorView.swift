@@ -49,11 +49,20 @@ struct NoteEditorView: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { app.addAttachments(urls, to: noteID) }
             }
+            .task(id: app.pendingReveal?.line) { await revealPendingLine() }
             .inspector(isPresented: $app.showHistory) {
                 HistoryPanel(noteID: noteID)
                     .inspectorColumnWidth(min: 260, ideal: 330, max: 480)
             }
         }
+    }
+
+    private func revealPendingLine() async {
+        guard let reveal = app.pendingReveal, reveal.noteID == noteID else { return }
+        try? await Task.sleep(for: .milliseconds(150))
+        showPreview = false
+        controller.reveal(line: reveal.line)
+        app.pendingReveal = nil
     }
 
     // MARK: - Header
@@ -191,7 +200,7 @@ struct NoteEditorView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(matches.prefix(30)) { other in
                         Button {
-                            controller.insert("[[\(other.title)]]")
+                            controller.insert(NoteLinks.idLinkMarkdown(for: other))
                             pickingLink = false
                             linkSearch = ""
                         } label: {
@@ -215,7 +224,7 @@ struct NoteEditorView: View {
             if showPreview || note.isTrashed {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        MarkdownPreview(text: Linkify.markdown(note.body, isKnown: app.isKnownLinkTarget), image: { app.inlineImage($0, in: noteID) })
+                        MarkdownPreview(text: Linkify.markdown(note.body, isKnown: app.isKnownLinkTarget, titleOf: app.titleOfLinkedNote), image: { app.inlineImage($0, in: noteID) })
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 28).padding(.top, 12)
                         Divider().padding(.horizontal, 28).padding(.top, 8)
@@ -231,7 +240,7 @@ struct NoteEditorView: View {
             } else {
                 MarkdownEditor(
                     text: binding(\.body), controller: controller,
-                    knownTitles: app.linkTitleKeys,
+                    knownKeys: app.linkKeys,
                     onOpenLink: { app.openLink($0) },
                     onImages: { app.addInlineImages($0, to: noteID) },
                     onFiles: { app.addDroppedFiles($0, to: noteID) }
@@ -321,11 +330,12 @@ struct NoteEditorView: View {
 
 /// Turns `[[Cím]]` into Markdown links with a private URL scheme the preview and editor understand.
 enum Linkify {
-    static func markdown(_ text: String, isKnown: (String) -> Bool) -> String {
+    static func markdown(_ text: String, isKnown: (String) -> Bool, titleOf: (String) -> String?) -> String {
         var result = text as NSString
         for link in NoteLinks.parse(text).reversed() {
             let known = isKnown(link.target)
-            let label = link.label.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+            let shown = link.label.isEmpty ? (link.isIDLink ? titleOf(link.target) ?? link.target : link.target) : link.label
+            let label = shown.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
             let encoded = link.target.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
             let markdown = "[\(known ? "" : "＋ ")\(label)](\(MarkdownStyle.linkScheme)://open?target=\(encoded))"
             result = result.replacingCharacters(in: link.range, with: markdown) as NSString

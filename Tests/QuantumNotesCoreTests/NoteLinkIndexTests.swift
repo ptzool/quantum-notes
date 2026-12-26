@@ -16,19 +16,27 @@ private enum Naive {
     }
 
     static func backlinks(to note: Note, in notes: [Note]) -> Set<UUID> {
-        guard !note.title.isEmpty else { return [] }
-        return Set(notes.filter { other in
-            other.id != note.id && NoteLinks.parse(other.body).contains { resolve($0.target, in: notes)?.id == note.id }
+        Set(notes.filter { other in
+            other.id != note.id && NoteLinks.parse(other.body).contains { link in
+                if let short = link.shortID { return short == NoteLinks.shortID(of: note.id) }
+                return !note.title.isEmpty && resolve(link.target, in: notes)?.id == note.id
+            }
         }.map(\.id))
     }
 }
 
 @Suite struct NoteLinkIndexTests {
     private static let titles = ["Alma", "alma", "Árvíz", "arviz", "Terv", "", "Napló", "Napló 2"]
+    /// Ids that id links may point at; the first notes of every scenario use them.
+    private static let pool = (0..<12).map { _ in UUID() }
 
     private static func randomNote(_ generator: inout SystemRandomNumberGenerator, id: UUID = UUID()) -> Note {
-        let links = (0..<Int.random(in: 0...3, using: &generator)).map { _ in
-            "[[\(titles.randomElement(using: &generator)!.isEmpty ? "Alma" : titles.randomElement(using: &generator)!)]]"
+        let links = (0..<Int.random(in: 0...4, using: &generator)).map { _ -> String in
+            if Int.random(in: 0..<3, using: &generator) == 0 {
+                return "[[id:\(NoteLinks.shortID(of: pool.randomElement(using: &generator)!))|etikett]]"
+            }
+            let title = titles.randomElement(using: &generator)!
+            return "[[\(title.isEmpty ? "Alma" : title)]]"
         }
         var note = Note(
             id: id, title: titles.randomElement(using: &generator)!, body: "szöveg " + links.joined(separator: " "),
@@ -52,7 +60,9 @@ private enum Naive {
     @Test func matchesNaiveDefinitionUnderRandomEdits() {
         var generator = SystemRandomNumberGenerator()
         for _ in 0..<30 {
-            var notes = (0..<25).map { _ in Self.randomNote(&generator) }
+            var notes = (0..<25).map { index in
+                Self.randomNote(&generator, id: index < Self.pool.count ? Self.pool[index] : UUID())
+            }
             var index = NoteLinkIndex(notes: notes)
             expectMatchesNaive(index, notes)
             for _ in 0..<20 {
@@ -95,5 +105,30 @@ private enum Naive {
         for note in notes.prefix(200) { _ = index.backlinks(to: note.id) }
         index.upsert(Note(id: notes[0].id, title: "Jegyzet 0", body: "módosítva [[Jegyzet 5]]"))
         #expect(Date().timeIntervalSince(start) < 2, "index build and 200 lookups should take well under a second")
+    }
+
+    @Test func idLinksFollowTheNoteThroughRenames() {
+        var target = Note(title: "Terv")
+        let linker = Note(title: "Más", body: "lásd \(NoteLinks.idLinkMarkdown(for: target))")
+        var index = NoteLinkIndex(notes: [target, linker])
+        #expect(index.backlinks(to: target.id) == [linker.id])
+        #expect(index.resolve("id:" + NoteLinks.shortID(of: target.id)) == target.id)
+
+        target.title = "Teljesen új cím"
+        index.upsert(target)
+        #expect(index.backlinks(to: target.id) == [linker.id], "the id link still points at the renamed note")
+        #expect(index.outgoing(from: linker.id) == [target.id])
+        #expect(index.knownKeys.contains("id:" + NoteLinks.shortID(of: target.id)))
+
+        index.remove(target.id)
+        #expect(index.outgoing(from: linker.id).isEmpty)
+        #expect(!index.knownKeys.contains("id:" + NoteLinks.shortID(of: target.id)))
+    }
+
+    @Test func titleLinkersAreFoundForRenaming() {
+        let target = Note(title: "Régi cím")
+        let linker = Note(title: "Más", body: "[[régi cim]] és [[Régi cím|szöveg]]")
+        let index = NoteLinkIndex(notes: [target, linker])
+        #expect(index.linkers(ofTitle: "Régi cím") == [linker.id])
     }
 }

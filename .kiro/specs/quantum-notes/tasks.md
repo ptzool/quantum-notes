@@ -24,7 +24,7 @@
   - [x] 8.3 Beállítások: auto-zárolás, Touch ID, jelszócsere, eszközjóváhagyás, backup
   - [x] 8.4 Automatikus zárolás (inaktivitás, alvó mód, képernyőzár)
 - [x] 9. Parancssori eszköz `qn` (11)
-- [x] 10. Core tesztcsomag és README (jelenleg 134 teszt)
+- [x] 10. Core tesztcsomag és README (jelenleg 137 teszt)
 
 ## Tervezett: biztonság
 

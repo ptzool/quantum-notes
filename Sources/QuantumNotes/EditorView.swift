@@ -7,8 +7,8 @@ struct NoteEditorView: View {
     @EnvironmentObject private var app: AppState
     @StateObject private var controller = EditorController()
     let noteID: UUID
-    @LocalState private var showPreview = false
     @LocalState private var newTag = ""
+    @LocalState private var showPreview = false
     @LocalState private var importing = false
     @LocalState private var importingImages = false
     @LocalState private var confirmingPermanentDelete = false
@@ -24,8 +24,13 @@ struct NoteEditorView: View {
                     .disabled(note.isTrashed)
                 if !showPreview, !note.isTrashed { formatBar }
                 content(note)
-                footer(note)
-                    .disabled(note.isTrashed)
+                if !(showPreview || note.isTrashed) {
+                    // While editing, attachments sit in a strip of limited height so the text keeps most of the space.
+                    ScrollView { footer(note) }
+                        .frame(maxHeight: 200)
+                        .fixedSize(horizontal: false, vertical: false)
+                        .scrollBounceBehavior(.basedOnSize)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(.background)
@@ -91,7 +96,11 @@ struct NoteEditorView: View {
                 }
                 .menuStyle(.borderlessButton).fixedSize()
                 Label(note.modifiedAt.formatted(.dateTime.year().month().day().hour().minute()), systemImage: "clock")
+                    .lineLimit(1).fixedSize()
+                    .layoutPriority(1)
                 Label(L10n.tr("%lld szó", wordCount(note.body)), systemImage: "text.word.spacing")
+                    .lineLimit(1).fixedSize()
+                    .layoutPriority(1)
                 Spacer()
                 Picker("Mód", selection: $showPreview) {
                     Image(systemName: "pencil").tag(false)
@@ -205,9 +214,14 @@ struct NoteEditorView: View {
         Group {
             if showPreview || note.isTrashed {
                 ScrollView {
-                    MarkdownPreview(text: Linkify.markdown(note.body, isKnown: app.isKnownLinkTarget), image: { app.inlineImage($0, in: noteID) })
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 28).padding(.vertical, 12)
+                    VStack(alignment: .leading, spacing: 8) {
+                        MarkdownPreview(text: Linkify.markdown(note.body, isKnown: app.isKnownLinkTarget), image: { app.inlineImage($0, in: noteID) })
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 28).padding(.top, 12)
+                        Divider().padding(.horizontal, 28).padding(.top, 8)
+                        footer(note).disabled(note.isTrashed)
+                    }
+                    .padding(.bottom, 12)
                 }
                 .environment(\.openURL, OpenURLAction { url in
                     guard let target = Linkify.target(of: url) else { return .systemAction }

@@ -13,6 +13,21 @@
   Mappák, címkék, hivatkozások, előzmények, mellékletek, keresés, automatikus mentés és szinkron titkosított fájlmappán keresztül.
 </p>
 
+## Képernyőképek
+
+<p align="center">
+  <img src="docs/screenshots/en/02-notes-editor.png" alt="Ikonos, színes, szintezett mappák, jegyzetlista és Markdown szerkesztő" width="900">
+</p>
+
+| | |
+|---|---|
+| <img src="docs/screenshots/en/03-preview-inline-image.png" alt="Előnézet beágyazott képpel"> **Előnézet** beágyazott képekkel, hivatkozásokkal és mellékletekkel | <img src="docs/screenshots/en/04-history.png" alt="Előzmények panel változásnézettel"> **Előzmények**: minden módosítás soronként, a visszaállítás megerősítéssel |
+| <img src="docs/screenshots/en/05-folders-and-photo.png" alt="Almappák ikonokkal és fotóval"> **Mappák** ikonnal, színnel, szinttel és jegyzetszámmal | <img src="docs/screenshots/en/06-trash.png" alt="Kuka"> **Kuka**: a törölt jegyzetek és mappák visszaállíthatók |
+| <img src="docs/screenshots/en/07-settings-security.png" alt="Biztonsági beállítások"> **Biztonsági** beállítások: Argon2id, jelszó, helyreállítási kulcs, kulcscsere | <img src="docs/screenshots/en/08-settings-backup.png" alt="Mentés beállításai"> **Mentés**: időzített, aláírt, titkosított |
+| <img src="docs/screenshots/en/01-setup.png" alt="Széf létrehozása"> **Első indítás**: új titkosított széf | <img src="docs/screenshots/en/10-locked.png" alt="Zárolt széf"> **Zárolt** állapot: jelszó vagy Touch ID |
+
+A képek (angol felülettel) kitalált mintajegyzeteket mutatnak.
+
 ## Letöltés
 
 A legfrissebb `QuantumNotes-<verzió>.dmg` a [Releases](https://github.com/ptzool/quantum-notes/releases) oldalon érhető el: nyisd meg, és húzd a **QuantumNotes** ikont az **Applications** mappába (macOS 26+, Apple silicon). A buildek még nincsenek notarizálva, ezért az első indítást a Rendszerbeállítások › Adatvédelem és biztonság › **Megnyitás mindenképp** gombbal kell jóváhagyni. Minden kiadáshoz tartozik `SHA256SUMS.txt` és GitHub build-tanúsítvány, lásd [Kiadások és verziózás](#kiadások-és-verziózás).
@@ -29,7 +44,7 @@ Olyan jegyzetelő, amelynek az adatai akkor is védettek maradnak, ha a tárhely
 
 ## Ahol most tartunk
 
-Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (134 db) a Core rétegre vonatkoznak.
+Az alkalmazás működő, napi használatra alkalmas első változat (0.x). Az alábbi lista a megvalósított részeket mutatja, a tesztek (137 db) a Core rétegre vonatkoznak.
 
 ### Jegyzetelés
 

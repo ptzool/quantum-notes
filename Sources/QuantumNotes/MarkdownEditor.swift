@@ -216,7 +216,7 @@ enum MarkdownStyle {
     private static let quote = regex(#"^> .*$"#)
     private static let listMarker = regex(#"^\s*([-*+]|\d+\.) "#)
     private static let bold = regex(#"\*\*[^*\n]+\*\*"#)
-    private static let italic = regex(#"(?<![*\w])\*[^*\n]+\*(?![*\w])"#)
+    private static let italic = regex(#"(?<![*\w])\*(?=\S)[^*\n]*?\S\*(?![*\w])"#)
     private static let inlineCode = regex(#"`[^`\n]+`"#)
 
     static func apply(to storage: NSTextStorage, knownTitles: Set<String>) {

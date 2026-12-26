@@ -15,6 +15,21 @@
 
 > **Status:** early 0.x, not independently audited. Do not rely on it as your only copy of important data, and read [Known limitations](#known-limitations) first. The interface is available in English, German and Hungarian.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/en/02-notes-editor.png" alt="Folders with icons, colors and levels, the note list and the Markdown editor" width="900">
+</p>
+
+| | |
+|---|---|
+| <img src="docs/screenshots/en/03-preview-inline-image.png" alt="Preview with an inline image"> **Preview** with inline images, note links and attachments | <img src="docs/screenshots/en/04-history.png" alt="History panel with a diff"> **History**: every change, line by line, restore behind a confirmation |
+| <img src="docs/screenshots/en/05-folders-and-photo.png" alt="Subfolders with icons and a photo"> **Folders** with icons, colors, levels and note counts | <img src="docs/screenshots/en/06-trash.png" alt="Trash"> **Trash**: deleted notes and folders can be restored |
+| <img src="docs/screenshots/en/07-settings-security.png" alt="Security settings"> **Security** settings: Argon2id, password, recovery key, key rotation | <img src="docs/screenshots/en/08-settings-backup.png" alt="Backup settings"> **Backup**: scheduled, signed, encrypted |
+| <img src="docs/screenshots/en/01-setup.png" alt="Create a vault"> **First start**: a new encrypted vault | <img src="docs/screenshots/en/10-locked.png" alt="Locked vault"> **Locked**: password or Touch ID |
+
+The screenshots show fictional sample notes.
+
 ## Download
 
 Get the latest `QuantumNotes-<version>.dmg` from [Releases](https://github.com/ptzool/quantum-notes/releases), open it and drag **QuantumNotes** to **Applications** (macOS 26+, Apple silicon). Builds are not notarized yet, so confirm the first launch in System Settings › Privacy & Security › **Open Anyway**. Every release has `SHA256SUMS.txt` and a GitHub build attestation; see [Releases and versioning](#releases-and-versioning).
@@ -31,7 +46,7 @@ A notes app whose data stays protected even if the storage provider, the sync pr
 
 ## Where we are
 
-A working first version for daily use (0.x). The Core layer is covered by 134 tests.
+A working first version for daily use (0.x). The Core layer is covered by 137 tests.
 
 ### Writing
 

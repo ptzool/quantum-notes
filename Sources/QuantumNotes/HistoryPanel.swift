@@ -22,8 +22,8 @@ final class DeltaCache: ObservableObject {
 struct HistoryPanel: View {
     @EnvironmentObject private var app: AppState
     private var cache: DeltaCache { app.deltaCache }
-    let noteID: UUID
     @LocalState private var expanded: UUID?
+    let noteID: UUID
 
     private var revisions: [NoteRevision] { app.notes[noteID]?.revisions ?? [] }
 
@@ -73,7 +73,8 @@ private enum DiffRow: Identifiable {
     var id: Int {
         switch self {
         case .line(let index, _): index
-        case .skipped(let index, _): index
+        // Negative, so it can never equal the id of a line row (duplicate ids make SwiftUI draw the wrong rows).
+        case .skipped(let index, _): -index - 1
         }
     }
 }

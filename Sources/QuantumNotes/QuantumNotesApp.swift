@@ -23,13 +23,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct QuantumNotesApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var app = AppState()
+    @StateObject private var ai = AIAssistant()
 
     var body: some Scene {
         WindowGroup("Quantum Notes") {
             RootView()
                 .environmentObject(app)
+                .environmentObject(ai)
                 .frame(minWidth: 960, minHeight: 600)
-                .task { await app.bootstrap() }
+                .task {
+                    ai.attach(app)
+                    await app.bootstrap()
+                }
         }
         .commands {
             CommandGroup(replacing: .newItem) {
@@ -53,7 +58,7 @@ struct QuantumNotesApp: App {
         }
 
         Settings {
-            SettingsView().environmentObject(app)
+            SettingsView().environmentObject(app).environmentObject(ai)
         }
     }
 }

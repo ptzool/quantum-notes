@@ -10,6 +10,7 @@ struct SettingsView: View {
             GeneralSettings().tabItem { Label("Általános", systemImage: "gearshape") }
             SecuritySettings().tabItem { Label("Biztonság", systemImage: "lock.shield") }
             BackupSettings().tabItem { Label("Biztonsági mentés", systemImage: "externaldrive") }
+            AISettings().tabItem { Label("AI", systemImage: "sparkles") }
         }
         .frame(width: 560, height: 420)
         .environmentObject(app)
@@ -181,6 +182,61 @@ private enum RotationKind {
         self == .master
             ? L10n.tr("Minden jegyzet és melléklet újra lesz titkosítva. A művelet megszakítás után is folytatható, de közben ne zárd be az alkalmazást.")
             : L10n.tr("A régi kliens kulcs és a hozzá tartozó helyreállítási kulcs érvénytelen lesz, a párosított eszközöket újra kell jóváhagyni.")
+    }
+}
+
+private struct AISettings: View {
+    @EnvironmentObject private var ai: AIAssistant
+
+    var body: some View {
+        Form {
+            Section("Ollama") {
+                Toggle("AI blokkok futtatása Ollamával", isOn: $ai.enabled)
+                Text("Egy jegyzetben az ```ai blokkba írt utasítást a helyi Ollama hajtja végre, az eredmény a blokk alá kerül. Csak az adott jegyzet szövege megy el, és csak a lenti címre.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Kapcsolat") {
+                TextField("Cím", text: $ai.host, prompt: Text(verbatim: OllamaConfig.defaultHost))
+                    .textFieldStyle(.roundedBorder)
+                modelPicker
+                if let error = ai.modelsError {
+                    Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red)
+                }
+                Picker("Környezet mérete (token)", selection: $ai.contextLength) {
+                    ForEach(OllamaConfig.contextLengths, id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                }
+                Text("Nagyobb környezet hosszabb jegyzetet enged, de több memóriát és időt kér a modelltől.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Más gépen futó Ollama engedélyezése", isOn: $ai.allowRemote)
+                if ai.allowRemote {
+                    Label("A jegyzet szövege titkosítatlanul megy a hálózaton a megadott címre. Csak megbízható, saját szervert adj meg.", systemImage: "exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            }
+            Section {
+                Text("Az Ollama a kapott szöveget titkosítatlanul látja, és a saját naplóiban vagy gyorsítótárában megőrizheti. A modell csak szöveget ad vissza, az alkalmazás semmit nem hajt végre belőle.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var modelPicker: some View {
+        LabeledContent("Modell") {
+            HStack {
+                if ai.models.isEmpty {
+                    TextField("Modell", text: $ai.model, prompt: Text(verbatim: "llama3.2")).labelsHidden()
+                } else {
+                    Picker("Modell", selection: $ai.model) {
+                        if !ai.models.contains(ai.model) { Text(ai.model.isEmpty ? "–" : ai.model).tag(ai.model) }
+                        ForEach(ai.models, id: \.self) { Text($0).tag($0) }
+                    }
+                    .labelsHidden()
+                }
+                Button("Lista frissítése") { ai.refreshModels() }.disabled(ai.isLoadingModels)
+                if ai.isLoadingModels { ProgressView().controlSize(.small) }
+            }
+        }
     }
 }
 

@@ -229,6 +229,7 @@ A széf mappa fájljai egyenként titkosítottak és UUID-nevűek, ezért iCloud
 - A rossz jelszó számlálója a felhasználó állapotmappájában van, ezért ő maga nullázhatja; az offline támadást nem lassítja.
 - A kijelölt mellékletek „Mentés másként" művelettel titkosítatlanul kerülnek lemezre.
 - Elveszett jelszó vagy elveszett kliens kulcs és helyreállítási kulcs esetén az adat nem állítható vissza.
+- Az AI blokkok a jegyzet szövegét titkosítatlanul küldik az Ollamának, ami a saját naplóiban vagy gyorsítótárában megőrizheti. Az alkalmazás nem hajt végre semmit abból, amit a modell visszaad.
 - Az alkalmazás nem sandboxolt; a biometrikus Keychain védelemhez fejlesztői aláírás kell.
 
 ## Közreműködés és biztonsági bejelentés

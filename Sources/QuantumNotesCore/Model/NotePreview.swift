@@ -12,6 +12,7 @@ public enum NotePreview {
         rule(#"\[\[([^\]|\n]*)\|([^\]\n]*)\]\]"#, "$2"),                // [[title|label]]
         rule(#"\[\[([^\]\n]*)\]\]"#, "$1"),                              // [[title]]
         rule(#"\[([^\]\n]*)\]\([^)\n]*\)"#, "$1"),                      // [label](url)
+        rule(#"^\s*<!-- /?ai -->\s*$"#, "", [.anchorsMatchLines]),      // AI result markers
         rule(#"^\s{0,3}```.*$"#, "", [.anchorsMatchLines]),             // code fences
         rule(#"^\s{0,3}#{1,6}\s+"#, "", [.anchorsMatchLines]),          // headings
         rule(#"^\s{0,3}>\s?"#, "", [.anchorsMatchLines]),               // quotes

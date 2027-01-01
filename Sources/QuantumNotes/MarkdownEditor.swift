@@ -50,6 +50,23 @@ final class EditorController: ObservableObject {
         textView.showFindIndicator(for: range)
     }
 
+    /// The text and the caret (UTF-16 offset), for finding the `ai` block the caret is in.
+    var caret: (location: Int, text: String)? {
+        guard let textView else { return nil }
+        return (textView.selectedRange().location, textView.string)
+    }
+
+    /// Inserts an empty ` ```ai ` block on its own lines and puts the caret inside it.
+    func insertAIBlock() {
+        guard let textView else { return }
+        let range = textView.selectedRange()
+        let text = textView.string as NSString
+        let lead = range.location > 0 && text.character(at: range.location - 1) != 10 ? "\n" : ""
+        textView.insertText(lead + "```ai\n\n```\n", replacementRange: range)
+        textView.setSelectedRange(NSRange(location: range.location + (lead as NSString).length + 6, length: 0))
+        textView.window?.makeFirstResponder(textView)
+    }
+
     func insert(_ string: String) {
         guard let textView else { return }
         textView.insertText(string, replacementRange: textView.selectedRange())
@@ -248,6 +265,7 @@ enum MarkdownStyle {
     private static let bold = regex(#"\*\*[^*\n]+\*\*"#)
     private static let italic = regex(#"(?<![*\w])\*(?=\S)[^*\n]*?\S\*(?![*\w])"#)
     private static let inlineCode = regex(#"`[^`\n]+`"#)
+    private static let aiMarker = regex(#"^<!-- /?ai -->$"#)
 
     /// Applies the styles and returns the fenced code ranges. With `edited`, only the lines around the
     /// edit are restyled, unless the fenced code blocks changed (then everything is).
@@ -261,6 +279,10 @@ enum MarkdownStyle {
         var whole = NSRange(location: 0, length: storage.length)
         if let edited, codeRanges == previousCodeRanges, NSMaxRange(edited) <= nsText.length {
             whole = nsText.lineRange(for: edited)
+            // Comments and strings can span lines, so an edit inside a code block restyles the whole block.
+            for code in codeRanges where NSIntersectionRange(code, whole).length > 0 || NSLocationInRange(whole.location, code) {
+                whole = NSUnionRange(whole, code)
+            }
         }
         storage.beginEditing()
         storage.setAttributes(baseAttributes, range: whole)
@@ -269,6 +291,7 @@ enum MarkdownStyle {
                 .font: NSFont.monospacedSystemFont(ofSize: bodySize - 1, weight: .regular),
                 .backgroundColor: NSColor.quaternaryLabelColor.withAlphaComponent(0.25),
             ], range: range)
+            highlightCode(in: storage, block: range, text: nsText)
         }
         func outsideCode(_ range: NSRange) -> Bool { !codeRanges.contains { NSIntersectionRange($0, range).length > 0 } }
 
@@ -280,6 +303,12 @@ enum MarkdownStyle {
         }
         for match in quote.matches(in: text, range: whole) where outsideCode(match.range) {
             storage.addAttribute(.foregroundColor, value: NSColor.secondaryLabelColor, range: match.range)
+        }
+        for match in aiMarker.matches(in: text, range: whole) where outsideCode(match.range) {
+            storage.addAttributes([
+                .foregroundColor: NSColor.tertiaryLabelColor,
+                .font: NSFont.monospacedSystemFont(ofSize: bodySize - 3, weight: .regular),
+            ], range: match.range)
         }
         for match in listMarker.matches(in: text, range: whole) where outsideCode(match.range) {
             storage.addAttribute(.foregroundColor, value: NSColor.controlAccentColor, range: match.range(at: 1))
@@ -305,6 +334,32 @@ enum MarkdownStyle {
         }
         storage.endEditing()
         return codeRanges
+    }
+
+    /// Colors the tokens of one fenced block, using the language named on its opening fence.
+    private static func highlightCode(in storage: NSTextStorage, block: NSRange, text: NSString) {
+        let opening = text.lineRange(for: NSRange(location: block.location, length: 0))
+        let info = text.substring(with: opening).trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "`" }
+        var body = NSRange(location: NSMaxRange(opening), length: NSMaxRange(block) - NSMaxRange(opening))
+        guard body.length > 0 else { return }
+        let last = text.lineRange(for: NSRange(location: NSMaxRange(block) - 1, length: 0))
+        if last.location >= body.location, text.substring(with: last).trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("```") {
+            body.length = last.location - body.location
+        }
+        if AIBlocks.isAIInfo(String(info)) {
+            // An instruction for the model: prose, not code, so no token colors.
+            storage.addAttributes([
+                .font: NSFont.systemFont(ofSize: bodySize),
+                .backgroundColor: NSColor.controlAccentColor.withAlphaComponent(0.12),
+            ], range: block)
+            return
+        }
+        guard body.length > 0 else { return }
+        let language = CodeHighlighter.language(forInfo: String(info)) ?? ""
+        for token in CodeHighlighter.tokens(in: text.substring(with: body), language: language) {
+            let range = NSRange(location: body.location + token.range.location, length: token.range.length)
+            storage.addAttribute(.foregroundColor, value: CodeTheme.color(for: token.kind), range: range)
+        }
     }
 
     private static func styleInline(
@@ -363,5 +418,18 @@ enum MarkdownStyle {
         }
         if let from = start { ranges.append(NSRange(location: from, length: nsText.length - from)) }
         return ranges
+    }
+}
+
+/// Token colors shared by the editor and the preview; dynamic colors follow light and dark mode.
+enum CodeTheme {
+    static func color(for kind: CodeTokenKind) -> NSColor {
+        switch kind {
+        case .keyword: .systemPink
+        case .string: .systemRed
+        case .comment: .secondaryLabelColor
+        case .number, .literal: .systemBlue
+        case .type: .systemTeal
+        }
     }
 }

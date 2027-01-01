@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 struct NoteEditorView: View {
     @EnvironmentObject private var app: AppState
+    @EnvironmentObject private var ai: AIAssistant
     @StateObject private var controller = EditorController()
     let noteID: UUID
     @LocalState private var newTag = ""
@@ -174,11 +175,23 @@ struct NoteEditorView: View {
                     controller.insert(app.addDroppedFiles(urls, to: noteID) + "\n")
                 }
             formatButton("paperclip", "Melléklet hozzáadása") { importing = true }
+            formatButton(ai.run == nil ? "sparkles" : "stop.circle", ai.run == nil ? "AI blokk beszúrása, vagy a blokkban állva futtatása" : "AI leállítása") { aiAction() }
             Spacer()
         }
         .padding(.horizontal, 24).padding(.vertical, 4)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 8))
         .padding(.horizontal, 22).padding(.bottom, 6)
+    }
+
+    /// Runs the `ai` block the caret is in, stops a running request, or inserts a new empty block.
+    private func aiAction() {
+        if ai.run != nil { ai.stop(); return }
+        guard let caret = controller.caret else { return }
+        if let block = AIBlocks.block(containing: caret.location, in: caret.text) {
+            ai.start(noteID: noteID, blockIndex: block.index)
+        } else {
+            controller.insertAIBlock()
+        }
     }
 
     private func formatButton(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
@@ -224,7 +237,11 @@ struct NoteEditorView: View {
             if showPreview || note.isTrashed {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        MarkdownPreview(text: Linkify.markdown(app.editorBody(of: noteID), isKnown: app.isKnownLinkTarget, titleOf: app.titleOfLinkedNote), image: { app.inlineImage($0, in: noteID) })
+                        MarkdownPreview(text: Linkify.markdown(app.editorBody(of: noteID), isKnown: app.isKnownLinkTarget, titleOf: app.titleOfLinkedNote), image: { app.inlineImage($0, in: noteID) },
+                                        aiRunning: { ai.isRunning(noteID: noteID, blockIndex: $0) },
+                                        onAIRun: { index in
+                                            if ai.run != nil { ai.stop() } else { ai.start(noteID: noteID, blockIndex: index) }
+                                        })
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 28).padding(.top, 12)
                         Divider().padding(.horizontal, 28).padding(.top, 8)
@@ -355,6 +372,8 @@ enum Linkify {
 struct MarkdownPreview: View {
     let text: String
     var image: (UUID) -> NSImage? = { _ in nil }
+    var aiRunning: (Int) -> Bool = { _ in false }
+    var onAIRun: (Int) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -371,10 +390,10 @@ struct MarkdownPreview: View {
                 case .quote(let content):
                     inline(content).foregroundStyle(.secondary).padding(.leading, 10)
                         .overlay(alignment: .leading) { Rectangle().fill(.secondary).frame(width: 2) }
-                case .code(let content):
-                    Text(content).font(.system(.callout, design: .monospaced)).padding(8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.quaternary, in: .rect(cornerRadius: 6))
+                case .code(let language, let content):
+                    CodeBlockView(code: content, text: highlighted(content, language: language))
+                case .ai(let index, let prompt):
+                    aiCard(index: index, prompt: prompt)
                 case .paragraph(let content):
                     inline(content).lineSpacing(4)
                 case .image(let alt, let id):
@@ -388,23 +407,40 @@ struct MarkdownPreview: View {
     }
 
     private enum Block {
-        case heading(Int, String), bullet(String), numbered(String, String), quote(String), code(String), paragraph(String), rule
+        case heading(Int, String), bullet(String), numbered(String, String), quote(String), code(language: String, content: String), paragraph(String), rule
         case image(alt: String, id: UUID)
+        case ai(index: Int, prompt: String)
         case table(MarkdownTable)
     }
 
     private var blocks: [Block] {
         var result: [Block] = []
         var code: [String]?
+        var codeLanguage = ""
+        var codeIsAI = false
+        var aiCount = 0
         let lines = text.components(separatedBy: "\n")
         var skip = 0
         for (index, line) in lines.enumerated() {
             if skip > 0 { skip -= 1; continue }
+            if code == nil, AIBlocks.isMarkerLine(line) { continue }
             if code == nil, let parsed = MarkdownTable.parse(lines, from: index) {
                 result.append(.table(parsed.table))
                 skip = parsed.lineCount - 1
             } else if line.hasPrefix("```") {
-                if let lines = code { result.append(.code(lines.joined(separator: "\n"))); code = nil } else { code = [] }
+                if let lines = code {
+                    if codeIsAI {
+                        result.append(.ai(index: aiCount, prompt: lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)))
+                        aiCount += 1
+                    } else {
+                        result.append(.code(language: codeLanguage, content: lines.joined(separator: "\n")))
+                    }
+                    code = nil
+                } else {
+                    code = []
+                    codeIsAI = AIBlocks.isAIInfo(line.drop { $0 == "`" }.trimmingCharacters(in: .whitespaces))
+                    codeLanguage = CodeHighlighter.language(forInfo: String(line.drop { $0 == "`" })) ?? ""
+                }
             } else if code != nil {
                 code?.append(line)
             } else if let level = headingLevel(line) {
@@ -427,8 +463,31 @@ struct MarkdownPreview: View {
                 }
             }
         }
-        if let lines = code { result.append(.code(lines.joined(separator: "\n"))) }
+        if let lines = code { result.append(.code(language: codeLanguage, content: lines.joined(separator: "\n"))) }
         return result
+    }
+
+    private func aiCard(index: Int, prompt: String) -> some View {
+        let running = aiRunning(index)
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "sparkles").foregroundStyle(.tint)
+            Text(verbatim: prompt.isEmpty ? "–" : prompt).frame(maxWidth: .infinity, alignment: .leading)
+            Button { onAIRun(index) } label: {
+                Label(running ? "Leállítás" : "Futtatás", systemImage: running ? "stop.circle" : "play.fill")
+            }
+            .controlSize(.small)
+            .disabled(prompt.isEmpty)
+        }
+        .padding(10)
+        .background(.tint.opacity(0.1), in: .rect(cornerRadius: 8))
+    }
+
+    private func highlighted(_ code: String, language: String) -> AttributedString {
+        let storage = NSMutableAttributedString(string: code)
+        for token in CodeHighlighter.tokens(in: code, language: language) {
+            storage.addAttribute(.foregroundColor, value: CodeTheme.color(for: token.kind), range: token.range)
+        }
+        return (try? AttributedString(storage, including: \.appKit)) ?? AttributedString(code)
     }
 
     private func tableView(_ table: MarkdownTable) -> some View {
@@ -472,6 +531,44 @@ struct MarkdownPreview: View {
     private func inline(_ content: String) -> Text {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return Text((try? AttributedString(markdown: content, options: options)) ?? AttributedString(content))
+    }
+}
+
+/// A code block with a button that copies its whole content.
+private struct CodeBlockView: View {
+    let code: String
+    let text: AttributedString
+    @LocalState private var copied = false
+
+    var body: some View {
+        Text(text).font(.system(.callout, design: .monospaced))
+            .padding(8)
+            .padding(.trailing, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary, in: .rect(cornerRadius: 6))
+            .overlay(alignment: .topTrailing) {
+                Button(action: copy) {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .frame(width: 22, height: 22)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(copied ? Color.green : Color.secondary)
+                .padding(4)
+                .help(copied ? L10n.tr("Másolva") : L10n.tr("Kód másolása"))
+                .accessibilityLabel(L10n.tr("Kód másolása"))
+            }
+    }
+
+    private func copy() {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(code, forType: .string)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
     }
 }
 

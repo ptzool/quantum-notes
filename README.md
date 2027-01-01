@@ -54,6 +54,7 @@ A working first version for daily use (0.x). The Core layer is covered by 166 te
 - Folders and **subfolders** of any depth, collapsible, movable by drag and drop or from a menu
 - Per-folder **icon** (56 SF Symbols), **color** (12) and **level** (0 to 5, higher levels are listed first)
 - Tags, filtering by tag, deleting a tag from all notes
+- **AI blocks (optional, off by default):** write an instruction in an ` ```ai ` block, press the sparkles button in the formatting bar (or Run in the preview), and a local [Ollama](https://ollama.com) model writes the result below the block. Only the current note is sent, only to the configured address (this computer unless you allow otherwise in Settings › AI). Running again replaces the result; the change is recorded in the history
 - **Tasks view:** every open `- [ ]` item of all notes in one list, click to jump to the line, tick to complete
 - **Templates and daily note:** built-in and own templates (notes in the "Templates" folder, `{{date}} {{time}} {{datetime}} {{weekday}} {{title}}`), a daily note per day (⇧⌘D)
 - **Link graph** of the `[[links]]` (⇧⌘G): pan, zoom, local view around the selected note
@@ -231,6 +232,7 @@ The vault folder's files are individually encrypted and UUID-named, so they can 
 - The wrong-password counter lives in the user's state folder, so that user can reset it; it does not slow down offline attacks.
 - "Save as" for an attachment writes it unencrypted to disk.
 - If the password is lost and both the client key and recovery key are lost, the data cannot be recovered.
+- AI blocks send the note text to Ollama in plain form, and Ollama may keep it in its own logs or cache. The app never executes anything the model returns.
 - The app is not sandboxed. The biometric Keychain protection needs developer signing.
 
 ## Contributing and reporting security issues

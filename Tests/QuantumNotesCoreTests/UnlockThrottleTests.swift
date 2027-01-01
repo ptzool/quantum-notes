@@ -9,6 +9,19 @@ private func temp(_ prefix: String) -> URL {
     FileManager.default.temporaryDirectory.appendingPathComponent("\(prefix)-\(UUID().uuidString)")
 }
 
+/// The wait counts down in real time, and a slow machine spends seconds on the wrong attempt itself,
+/// so the remaining wait is anywhere from 1 to the full 5 seconds.
+private func expectThrottled(_ attempt: () throws -> some Any, sourceLocation: SourceLocation = #_sourceLocation) {
+    do {
+        _ = try attempt()
+        Issue.record("expected tooManyAttempts", sourceLocation: sourceLocation)
+    } catch VaultError.tooManyAttempts(let seconds) {
+        #expect((1...5).contains(seconds), "waiting \(seconds) s", sourceLocation: sourceLocation)
+    } catch {
+        Issue.record("unexpected error \(error)", sourceLocation: sourceLocation)
+    }
+}
+
 @Suite struct UnlockThrottleTests {
     @Test func delaysGrowAfterTheFreeAttempts() {
         #expect((0...3).map(UnlockThrottle.delay(afterFailures:)) == [0, 0, 0, 0])
@@ -47,14 +60,10 @@ private func temp(_ prefix: String) -> URL {
             try Vault.unlock(at: dir, password: "wrong password 123", clientKey: clientKey, stateDirectory: state)
         }
         // Now even the right password has to wait, and the attempt is not counted.
-        #expect(throws: VaultError.tooManyAttempts(5)) {
-            try Vault.unlock(at: dir, password: password, clientKey: clientKey, stateDirectory: state)
-        }
+        expectThrottled { try Vault.unlock(at: dir, password: password, clientKey: clientKey, stateDirectory: state) }
         #expect(throttle.failures == 4)
         let wrongKey = SymmetricKey(size: .bits256)
-        #expect(throws: VaultError.tooManyAttempts(5)) {
-            try Vault.unlock(at: dir, password: password, clientKey: wrongKey, stateDirectory: state)
-        }
+        expectThrottled { try Vault.unlock(at: dir, password: password, clientKey: wrongKey, stateDirectory: state) }
     }
 
     @Test func successResetsAndPasswordChecksInsideTheVaultAreThrottled() throws {
@@ -71,7 +80,7 @@ private func temp(_ prefix: String) -> URL {
         for _ in 0..<4 {
             #expect(throws: VaultError.invalidCredentials) { try vault.verifyCredentials(password: "nope nope nope 1", clientKey: clientKey) }
         }
-        #expect(throws: VaultError.tooManyAttempts(5)) { try vault.verifyCredentials(password: password, clientKey: clientKey) }
+        expectThrottled { try vault.verifyCredentials(password: password, clientKey: clientKey) }
 
         // Touch ID (master key) unlock clears the counter.
         _ = try Vault.unlock(at: dir, masterKey: SymmetricKey(data: vault.masterKeyBytes()), stateDirectory: state)

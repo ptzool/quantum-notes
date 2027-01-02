@@ -76,7 +76,7 @@ A working first version for daily use (0.x). The Core layer is covered by 166 te
 - **ML-KEM-1024** device pairing with fingerprint comparison
 - **Rollback and deletion protection:** signed manifest plus the last state each device has seen
 - **Key rotation:** crash-safe master key rotation, client key rotation
-- Screen capture exclusion, no core dumps and no debugger attach in release builds, key buffer wiping, clipboard auto-clear
+- Screen capture exclusion (on by default, can be turned off in Settings › General), no core dumps and no debugger attach in release builds, key buffer wiping, clipboard auto-clear
 - Auto-lock on inactivity, sleep, screen lock and user switch
 
 ### Backup and tools
@@ -204,7 +204,7 @@ build/qn --vault ~/iCloud/Vault tags
 | Device pairing | **ML-KEM-1024**: the new device places a public key in the vault's `devices/` folder, an unlocked device seals the client key with the KEM shared secret. A fingerprint comparison protects the exchange |
 | Backup | The encrypted files in one archive signed with **ML-DSA-87**. Restoring requires the password and client key: they must open the archive's own `vault.json`, and the signer must be the key derived from that vault's master key. A re-signed, foreign or tampered backup is rejected before anything is written. Automatic backup writes the same archive into the chosen folder |
 | Rollback and deletion protection | A signed (ML-DSA-87), sealed `manifest.qm`: per-file version and SHA-256, plus the hash of `vault.json`. Each device stores the last manifest sequence it has seen outside the vault folder, so an old manifest, swapped or deleted files raise a warning |
-| Memory and display | Windows are excluded from screen capture (`sharingType = .none`). Release builds disable core dumps and debugger attach (`PT_DENY_ATTACH`). Intermediate buffers from password and key handling are wiped after use. A copied secret is marked concealed and cleared after 60 s, on lock and on quit (if not overwritten meanwhile) |
+| Memory and display | Windows are excluded from screen capture (`sharingType = .none`), on by default and switchable in Settings › General. Release builds disable core dumps and debugger attach (`PT_DENY_ATTACH`). Intermediate buffers from password and key handling are wiped after use. A copied secret is marked concealed and cleared after 60 s, on lock and on quit (if not overwritten meanwhile) |
 | Key rotation | Master key rotation is crash-safe: files are re-encrypted into staged `.new` copies, replacing `vault.json` is the commit point, then the copies move into place (an interrupted run finishes on next open). Client key rotation invalidates paired device approvals. The recovery key can be split with Shamir's scheme (GF(256)) into k of n shares |
 | Search | In memory only, built on unlock, discarded on lock |
 | Locking | Inactivity, sleep, screen lock, user switch |

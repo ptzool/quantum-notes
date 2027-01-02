@@ -33,8 +33,20 @@ enum ClipboardGuard {
 }
 
 /// Excludes every app window from screenshots, screen recording and screen sharing.
+/// On by default; Settings › General can turn it off.
 @MainActor
 enum ScreenProtection {
+    static let defaultsKey = "screenCaptureProtection"
+
+    static var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: defaultsKey) as? Bool ?? true
+    }
+
+    /// Applies the current setting to all open windows.
+    static func refresh() {
+        NSApp.windows.forEach(protect)
+    }
+
     static func install() {
         NSApp.windows.forEach(protect)
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
@@ -44,6 +56,6 @@ enum ScreenProtection {
     }
 
     private static func protect(_ window: NSWindow) {
-        window.sharingType = .none
+        window.sharingType = isEnabled ? .none : .readOnly
     }
 }

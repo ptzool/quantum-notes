@@ -395,3 +395,5 @@
 "Az Ollama a kapott szöveget titkosítatlanul látja, és a saját naplóiban vagy gyorsítótárában megőrizheti. A modell csak szöveget ad vissza, az alkalmazás semmit nem hajt végre belőle." = "Ollama sieht den Text unverschlüsselt und kann ihn in eigenen Protokollen oder im Cache behalten. Das Modell liefert nur Text, die App führt daraus nichts aus.";
 "Leállítás" = "Stoppen";
 "Futtatás" = "Ausführen";
+"Képernyőkép és képernyőfelvétel tiltása" = "Bildschirmfotos und Bildschirmaufnahme sperren";
+"Bekapcsolva az alkalmazás ablakai nem jelennek meg képernyőképeken, felvételeken és képernyőmegosztásban. Kikapcsolva a jegyzeteid láthatóvá válnak ezekben." = "Wenn aktiv, erscheinen die Fenster der App nicht in Bildschirmfotos, Aufnahmen oder beim Teilen des Bildschirms. Wenn aus, werden deine Notizen darin sichtbar.";

@@ -395,3 +395,5 @@
 "Az Ollama a kapott szöveget titkosítatlanul látja, és a saját naplóiban vagy gyorsítótárában megőrizheti. A modell csak szöveget ad vissza, az alkalmazás semmit nem hajt végre belőle." = "Az Ollama a kapott szöveget titkosítatlanul látja, és a saját naplóiban vagy gyorsítótárában megőrizheti. A modell csak szöveget ad vissza, az alkalmazás semmit nem hajt végre belőle.";
 "Leállítás" = "Leállítás";
 "Futtatás" = "Futtatás";
+"Képernyőkép és képernyőfelvétel tiltása" = "Képernyőkép és képernyőfelvétel tiltása";
+"Bekapcsolva az alkalmazás ablakai nem jelennek meg képernyőképeken, felvételeken és képernyőmegosztásban. Kikapcsolva a jegyzeteid láthatóvá válnak ezekben." = "Bekapcsolva az alkalmazás ablakai nem jelennek meg képernyőképeken, felvételeken és képernyőmegosztásban. Kikapcsolva a jegyzeteid láthatóvá válnak ezekben.";

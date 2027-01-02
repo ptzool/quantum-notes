@@ -395,3 +395,5 @@
 "Az Ollama a kapott szöveget titkosítatlanul látja, és a saját naplóiban vagy gyorsítótárában megőrizheti. A modell csak szöveget ad vissza, az alkalmazás semmit nem hajt végre belőle." = "Ollama sees the text in plain form and may keep it in its own logs or cache. The model only returns text; the app executes nothing from it.";
 "Leállítás" = "Stop";
 "Futtatás" = "Run";
+"Képernyőkép és képernyőfelvétel tiltása" = "Block screenshots and screen recording";
+"Bekapcsolva az alkalmazás ablakai nem jelennek meg képernyőképeken, felvételeken és képernyőmegosztásban. Kikapcsolva a jegyzeteid láthatóvá válnak ezekben." = "When on, the app's windows do not appear in screenshots, recordings or screen sharing. When off, your notes become visible in them.";

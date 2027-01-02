@@ -25,6 +25,7 @@ private struct LockedNotice: View {
 
 private struct GeneralSettings: View {
     @EnvironmentObject private var app: AppState
+    @AppStorage(ScreenProtection.defaultsKey) private var blockScreenCapture = true
 
     var body: some View {
         Form {
@@ -45,6 +46,10 @@ private struct GeneralSettings: View {
                 Text(L10n.tr("%lld nap után", 90)).tag(90)
                 Text("Soha").tag(0)
             }
+            Toggle("Képernyőkép és képernyőfelvétel tiltása", isOn: $blockScreenCapture)
+                .onChange(of: blockScreenCapture) { ScreenProtection.refresh() }
+            Text("Bekapcsolva az alkalmazás ablakai nem jelennek meg képernyőképeken, felvételeken és képernyőmegosztásban. Kikapcsolva a jegyzeteid láthatóvá válnak ezekben.")
+                .font(.caption).foregroundStyle(.secondary)
             Toggle("Jegyzetek előzményeinek rögzítése", isOn: $app.recordHistory)
             Text("A módosítások verziói a jegyzettel együtt, titkosítva tárolódnak. Kikapcsolva a meglévő előzmények megmaradnak, újak nem keletkeznek. Az oldalsó panelt az eszköztár óra gombjával lehet megnyitni.")
                 .font(.caption).foregroundStyle(.secondary)
